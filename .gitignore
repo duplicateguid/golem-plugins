@@ -1,0 +1,21 @@
+# Plugin binary (task build) and GoReleaser output
+bin/
+dist/
+
+# Coverage and other local output
+artifacts/
+coverage.out
+coverage.html
+*.coverprofile
+
+# go-task fingerprint cache
+.task/
+
+# Command logs gol writes into the working directory
+logs/
+
+# golem:generated gitignore-entries 1
+docs/public/
+docs/resources/_gen/
+docs/.hugo_build.lock
+# golem:generated-end gitignore-entries

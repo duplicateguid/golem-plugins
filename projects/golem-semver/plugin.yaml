@@ -1,0 +1,45 @@
+apiVersion: golem.udit.ca/v2
+name: semver
+version: 1.0.0
+shortDescription: "Deterministic versioning: version.yaml, merge conflicts and release resolution"
+longDescription: |
+    Deterministic repo and component versions from version.yaml, in-place
+    bumps, version.yaml and Chart.yaml merge-conflict resolution (including a
+    git merge driver), and selective build/test/version/release resolution from
+    a component manifest.
+
+    Run "gol semver help <command>" for a command's flags: gol answers --help
+    itself. gol also passes its own global flags on to this plugin, so --config
+    here names a golem-semver config file, even before "semver". Choose gol's
+    config directory with GOLEM_CONFIG_DIR instead.
+author: golem-team
+homepage: https://github.com/duplicateguid/golem-semver
+golemMajor: 1
+examples:
+    - "gol semver repo-version"
+    - "gol semver repo-version --json"
+    - "gol semver bump patch --dry-run"
+    - "gol semver deconflict --path version.yaml"
+    - "gol semver resolve release --base origin/main --head HEAD"
+    - "gol semver resolve version-conflicts --install"
+    - "gol semver help resolve release"
+    - "gol semver version"
+subcommands:
+    - name: bump
+      description: Bump version.yaml in place (major|minor|patch, --pre, --release, --dry-run)
+    - name: deconflict
+      description: Resolve a version.yaml conflict deterministically
+    - name: help
+      description: Show a command's flags and usage
+    - name: repo-version
+      description: Compute the repository version from version.yaml (--json, --tag)
+    - name: resolve
+      description: Resolve release sets (release) and version conflicts (version-conflicts)
+    - name: update
+      description: Refused under gol; run "gol plugin update semver" instead
+    - name: version
+      description: Print the golem-semver version, commit and build date
+command: ./bin/golem-semver
+hooks:
+    install: task build
+    update: task build

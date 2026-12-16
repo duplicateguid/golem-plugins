@@ -1,0 +1,112 @@
+version: "3"
+
+vars:
+  # Required by golem for versioning: this repository's own tool computes it
+  # from source, so it needs no installed plugin; "dev" if that fails.
+  SEMVER:
+    sh: 'echo "${VERSION_TAG:-$(go -C projects/golem-semver run . repo-version --file ../../version.yaml 2>/dev/null || echo dev)}"'
+  # Required by golem for build control (drop-in CLI args).
+  SKIP_VALIDATION_ARG: '{{.SKIP_VALIDATION_ARG | default ""}}'
+  # Required by golem.
+  VERBOSE_ARG: '{{.VERBOSE_ARG | default ""}}'
+
+includes:
+  semver:
+    taskfile: projects/golem-semver/Taskfile.yml
+    internal: true
+
+tasks:
+  default:
+    # golem:generated default 1 sha256:7870d9b94587@1.0.0
+    cmds:
+      - task: build-projects
+    # golem:generated-end default
+
+  # ─── Build ──────────────────────────────────────────────────
+  build:
+    desc: Build the plugin binary into projects/golem-semver/bin with plain go build (no gol needed)
+    cmds:
+      - task: semver:build
+
+  package:
+    desc: Build the plugin release archives for every platform into artifacts/release
+    cmds:
+      - bash .github/scripts/package-plugin.sh
+
+  build-golem-semver:
+    # Hand-written: the generated task runs `gol build go`, which would not
+    # package the plugin, and needs a computed version before one can exist.
+    desc: Build and package the semver plugin with gol (needs gol 1.x)
+    cmds:
+      - task: clean-project
+        vars:
+          PROJECT_NAME: golem-semver
+      - cmd: gol build plugin semver {{.SKIP_VALIDATION_ARG}} {{.VERBOSE_ARG}}
+
+  build-projects:
+    # golem:generated build-projects 1 sha256:28daee4795ae@1.0.0
+    desc: Build all projects
+    deps:
+      - build-golem-semver
+    # golem:generated-end build-projects
+
+  clean-project:
+    # golem:generated clean-project 1 sha256:ea43d00d0375@1.0.0
+    # Managed by golem — safe to customize if needed.
+    desc: Clean artifacts for a specific project
+    requires:
+      vars: [PROJECT_NAME]
+    cmds:
+      - cmd: |
+          rm -rf artifacts/projects/{{.PROJECT_NAME}}
+          mkdir -p artifacts/projects/{{.PROJECT_NAME}}
+        silent: true
+    # golem:generated-end clean-project
+
+  clean-projects:
+    # golem:generated clean-projects 1 sha256:06eb04853f19@1.0.0
+    # Managed by golem — safe to customize if needed.
+    desc: Clean all project artifacts
+    cmds:
+      - cmd: rm -rf artifacts/projects
+        silent: true
+    # golem:generated-end clean-projects
+
+  # ─── Validation ─────────────────────────────────────────────
+  test:
+    desc: Run the unit tests
+    cmds:
+      - task: semver:test
+
+  cover:
+    desc: Run the unit tests and fail below the coverage floor
+    cmds:
+      - task: semver:cover
+
+  lint:
+    desc: Lint with golangci-lint
+    cmds:
+      - task: semver:lint
+
+  fmt:
+    desc: Format the code (gofmt, goimports)
+    cmds:
+      - task: semver:fmt
+
+  fmt:check:
+    desc: Fail if any file is not formatted (writes nothing)
+    cmds:
+      - task: semver:fmt:check
+
+  guard:
+    desc: Fail if a retired name is in the tree
+    cmds:
+      - bash .github/scripts/assert-no-banned-terms.sh
+
+  check:
+    desc: "Everything to run before pushing: formatting, lint, tests with coverage, guard"
+    cmds:
+      - task: fmt:check
+      - task: lint
+      - task: cover
+      - task: guard
