@@ -42,8 +42,9 @@ func TestRunUpdate(t *testing.T) {
 	}{
 		{
 			name: "updated", exe: "/usr/local/bin/golem-semver", goos: "linux", wantCalled: true,
-			result:  selfupdate.Result{From: "1.2.0", To: "1.3.0", Tag: "v1.3.0", Updated: true},
-			wantOut: "Updated golem-semver 1.2.0 -> 1.3.0.\nRelease notes: https://github.com/duplicateguid/golem-semver/releases/tag/v1.3.0\n",
+			result: selfupdate.Result{From: "1.2.0", To: "1.3.0", Tag: "projects/golem-semver/v1.3.0", Updated: true},
+			wantOut: "Updated golem-semver 1.2.0 -> 1.3.0.\nRelease notes: " +
+				"https://github.com/duplicateguid/golem-plugins/releases/tag/projects%2Fgolem-semver%2Fv1.3.0\n",
 		},
 		{
 			name: "up to date", exe: "/usr/local/bin/golem-semver", goos: "linux", wantCalled: true,
@@ -53,7 +54,8 @@ func TestRunUpdate(t *testing.T) {
 		{
 			name: "update error carries linux instructions", exe: "/usr/local/bin/golem-semver", goos: "linux", wantCalled: true,
 			updateErr: errors.New("checksum mismatch"),
-			wantErr:   []string{"checksum mismatch", `--pattern "golem-semver_*_linux_amd64.tar.gz"`, "replace /usr/local/bin/golem-semver"},
+			wantErr: []string{"checksum mismatch", `--pattern "golem-semver_*_linux_amd64.tar.gz"`, "replace /usr/local/bin/golem-semver",
+				"gh release download <tag> --repo duplicateguid/golem-plugins"},
 		},
 		{
 			name: "update error carries windows instructions", exe: `C:\tools\golem-semver.exe`, goos: "windows", wantCalled: true,

@@ -1,6 +1,5 @@
-# Plugin binary (task build) and GoReleaser output
+# Plugin binary (task build)
 bin/
-dist/
 
 # Coverage and other local output
 artifacts/

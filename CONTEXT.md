@@ -1,7 +1,8 @@
-# golem-semver
+# golem-plugins
 
-`golem-semver` is a deterministic versioning CLI, shipped as the Golem plugin
-`semver`. CI and `git` consume its output as authoritative.
+This is the vocabulary and design of `golem-semver`, one of the plugins in
+`golem-plugins`. It is a deterministic versioning CLI, shipped as the Golem
+plugin `semver`. CI and `git` consume its output as authoritative.
 
 The guiding property is **determinism**: identical inputs must produce
 byte-identical output, and anything ambiguous must **fail closed** rather than

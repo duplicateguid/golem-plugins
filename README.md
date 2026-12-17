@@ -1,29 +1,33 @@
-# golem-semver
+# golem-plugins
 
-A deterministic versioning CLI, packaged as the [Golem](https://github.com/duplicateguid/golem)
-plugin `semver` and run as `gol semver <command>`. It computes repository and
-component versions from `version.yaml`, bumps them, resolves their merge
-conflicts and works out what a change must build, test, version and release.
+Plugins for [Golem](https://github.com/duplicateguid/golem), each with its own
+version and releases.
 
-Commands, flags, file formats and exit codes are in the
-[plugin guide](projects/golem-semver/README.md). Domain vocabulary and design
-decisions are in [CONTEXT.md](CONTEXT.md).
+| Plugin | What it does | Guide |
+| --- | --- | --- |
+| `semver` (`gol semver`) | Deterministic versioning from `version.yaml`, merge conflicts and release resolution | [golem-semver](projects/golem-semver/README.md) |
+
+Domain vocabulary and design decisions of `semver` are in
+[CONTEXT.md](CONTEXT.md).
 
 ## Layout
 
-This is a Golem workspace with one project.
+This is a Golem workspace with one project per plugin.
 
 ```
 taskfile.yml                  workspace tasks
-version.yaml                  workspace version
-.goreleaser.yaml              release archives
+golem-plugins.yaml            the plugins listed for gol, and their tag pattern
+.github/workflows/            per-plugin CI and releases
 .github/scripts/              plugin packaging, retired-name guard
-projects/golem-semver/        the Go module (udit.ca/golem-semver) and plugin
+projects/golem-<name>/        one plugin and its Go module
   plugin.yaml                 plugin manifest
   Taskfile.yml                build (the plugin's install hook), test, lint
-  version.yaml                plugin version
-  cmd/  internal/  main.go
+  version.yaml                the plugin's version, the only version file for it
 ```
+
+`golem-plugins.yaml` holds each plugin's name, path, description and tag
+pattern, never a version. A test keeps it in step with the plugin directories.
+`gol build plugin <name>` updates the plugin's entry.
 
 ## Install from a local checkout
 
@@ -43,7 +47,7 @@ The module path `udit.ca/golem-semver` does not resolve with `go get` or
 From the repository root:
 
 ```sh
-task build               # plain go build, into projects/golem-semver/bin/
+task build               # plain go build, into projects/golem-<name>/bin/
 gol build plugin semver  # packaged plugin, into artifacts/projects/golem-semver/
 ```
 
@@ -51,10 +55,13 @@ gol build plugin semver  # packaged plugin, into artifacts/projects/golem-semver
 Golem's preflight warns if a tool it resolves versions with is missing; this
 build reads `version.yaml` itself and does not use it.
 
-Neither goes through `gol build go`: Golem needs this plugin to compute
-versions, so building it that way would be circular.
+Neither goes through `gol build go`: Golem needs `semver` to compute versions, so
+building it that way would be circular.
 
 ## Development
+
+`build`, `test`, `lint`, `cover`, `fmt` and `package` run for every plugin, or
+for one with `PLUGIN=<name>`.
 
 | Task | What it does |
 | --- | --- |
@@ -62,38 +69,47 @@ versions, so building it that way would be circular.
 | `task cover` | tests, failing below 85% total coverage |
 | `task lint` | golangci-lint |
 | `task fmt` / `task fmt:check` | apply or verify gofmt and goimports |
-| `task package` | plugin release archives, into `artifacts/release/` |
+| `task package` | plugin release assets, into `artifacts/release/` |
 | `task guard` | check for retired names |
 | `task check` | `fmt:check`, `lint`, `cover`, `guard` |
 
+CI runs `test`, `lint` and a linux/amd64 `package` for each plugin whose
+directory changed, and for all of them when another file changed.
+
 Some `gol` commands report that golem-managed files "have not been generated".
-Those are CI workflows, a docs site and scanner settings, which this repository
-deliberately does not carry.
+Those are Golem's workflows, a docs site and scanner settings, which this
+repository deliberately does not carry.
 
 ## Releases
 
-A release is made with [GoReleaser](https://goreleaser.com) from a `vX.Y.Z` tag
-matching the plugin's `version.yaml`. There is no CI workflow that runs it; run
-`goreleaser release --clean` on linux (it needs Go, git, GNU tar, `cosign` and a
-GitHub token). `.goreleaser.yaml` publishes, for linux, darwin and windows on
-amd64 and arm64:
+Each plugin is released on its own, as one GitHub release tagged
+`projects/golem-<name>/v<version>`. The tag prefix is the one Go needs for a
+module in a subdirectory.
+
+`.github/workflows/release.yaml` releases a plugin when its `version.yaml`
+changes on `main`, or when run by hand with the plugin's name. A version whose
+tag exists is left alone. To release, raise `version.yaml` (and the `version` in
+`plugin.yaml`, which the packager checks) and merge. A release holds, for linux,
+darwin and windows on amd64 and arm64:
 
 | Asset | Used by |
 | --- | --- |
-| `golem-plugin-semver-<os>-<arch>.tar.gz` | `gol plugin install semver` and `gol plugin update semver` |
+| `golem-plugin-<name>-<os>-<arch>.tar.gz` | `gol plugin install` and `gol plugin update` |
+| `golem-plugins.yaml` | `gol`, for the release's version and supported Golem versions |
+
+and, for `semver` only:
+
+| Asset | Used by |
+| --- | --- |
 | `golem-semver_<version>_<os>_<arch>.tar.gz` (`.zip` on windows) | `golem-semver update` (standalone binary) |
 | `checksums.txt`, `.sig`, `.pem` | SHA-256 of every archive above, with a keyless cosign signature |
 
 The plugin archive holds `plugin.yaml` (marked `prebuilt: true`, so installing it
-runs no build and needs neither Go nor Task), `bin/golem-semver` (`.exe` on
-windows), `README.md` and `Taskfile.yml`. `gol` checks it against the digest
-GitHub publishes for the asset. `task package` builds these archives alone, into
-`artifacts/release/`.
+runs no build and needs neither Go nor Task), the binary under `bin/`,
+`README.md` and `Taskfile.yml`. `gol` checks it against the digest GitHub
+publishes for the asset. `task package` builds the same assets locally.
 
-A prerelease tag (`vX.Y.Z-<prerelease>`) publishes a GitHub prerelease, which
-`gol plugin install`, `gol plugin update` and `golem-semver update` all skip:
-they take the latest full release.
-
-`gol plugin install semver` takes them from the latest release of
-`duplicateguid/golem-semver`, so it works only once such a release is published
-and `gol` can read the repository. Until then, install from a local checkout.
+`gol plugin install semver` takes the newest `projects/golem-semver/v*` release
+of `duplicateguid/golem-plugins`, so it works only once such a release is
+published and `gol` can read the repository. Until then, install from a local
+checkout.

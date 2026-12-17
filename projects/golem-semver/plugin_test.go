@@ -86,17 +86,6 @@ func TestPluginManifestVersionMatchesVersionFile(t *testing.T) {
 	}
 }
 
-// workspaceVersionFile versions the repository; it is released in step with the
-// plugin, so the two files must not drift.
-const workspaceVersionFile = "../../version.yaml"
-
-func TestWorkspaceVersionMatchesPluginVersion(t *testing.T) {
-	workspace := string(readFile(t, workspaceVersionFile))
-	if plugin := string(readFile(t, "version.yaml")); workspace != plugin {
-		t.Errorf("%s = %q, plugin version.yaml = %q", workspaceVersionFile, workspace, plugin)
-	}
-}
-
 func TestPluginManifestSubcommandsMatchCommandTree(t *testing.T) {
 	commands := cmd.NewRootCmd().Commands()
 	want := make([]string, 0, len(commands)+1)

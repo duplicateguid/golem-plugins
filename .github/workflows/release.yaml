@@ -1,0 +1,133 @@
+name: Release
+
+# One GitHub release per plugin version, tagged
+# projects/golem-<name>/v<version>: the tag prefix the Go module needs, and the
+# tagPattern golem-plugins.yaml gives. A plugin is released when its
+# version.yaml changes on main, or on demand; a version whose tag exists is left
+# alone.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - projects/golem-*/version.yaml
+  workflow_dispatch:
+    inputs:
+      plugin:
+        description: "Plugin to release: the <name> of projects/golem-<name>"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  # Where releases are published; `golem-semver update` reads the same place.
+  RELEASE_REPO: duplicateguid/golem-plugins
+
+jobs:
+  plugins:
+    runs-on: ubuntu-latest
+    outputs:
+      plugins: ${{ steps.select.outputs.plugins }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Select the plugins to release
+        id: select
+        env:
+          REQUESTED: ${{ inputs.plugin }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ -n "$REQUESTED" ]; then
+            names="$REQUESTED"
+          else
+            # A first push has no base commit: compare with the empty tree.
+            git rev-parse --verify --quiet "$BEFORE^{commit}" >/dev/null ||
+              BEFORE="$(git hash-object -t tree /dev/null)"
+            names="$(git diff --name-only --diff-filter=d "$BEFORE" HEAD -- 'projects/golem-*/version.yaml' |
+              sed -n 's|^projects/golem-\([^/]*\)/version\.yaml$|\1|p')"
+          fi
+          list="$(jq -cn --arg names "$names" '$names | split("\n") | map(select(length > 0))')"
+          echo "plugins=$list" >>"$GITHUB_OUTPUT"
+
+  release:
+    needs: plugins
+    if: needs.plugins.outputs.plugins != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: ${{ fromJSON(needs.plugins.outputs.plugins) }}
+    concurrency:
+      group: release-${{ matrix.plugin }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      id-token: write # keyless signing
+    runs-on: ubuntu-latest
+    env:
+      PLUGIN: ${{ matrix.plugin }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        with:
+          go-version-file: projects/golem-semver/go.mod
+          cache-dependency-path: projects/golem-semver/go.sum
+
+      - name: Work out the tag
+        id: version
+        run: |
+          set -euo pipefail
+          version="$(go -C projects/golem-semver run . repo-version --file "$PWD/projects/golem-$PLUGIN/version.yaml")"
+          tag="projects/golem-$PLUGIN/v$version"
+          released=false
+          if git rev-parse --verify --quiet "refs/tags/$tag" >/dev/null; then
+            echo "::notice::$tag already exists; nothing to release"
+            released=true
+          fi
+          {
+            echo "version=$version"
+            echo "tag=$tag"
+            echo "released=$released"
+          } >>"$GITHUB_OUTPUT"
+
+      - name: Test the plugin
+        if: steps.version.outputs.released == 'false'
+        run: go -C "projects/golem-$PLUGIN" test -count=1 ./...
+
+      - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
+        if: steps.version.outputs.released == 'false' && matrix.plugin == 'semver'
+
+      - name: Package every platform
+        if: steps.version.outputs.released == 'false'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: bash .github/scripts/package-plugin.sh "$PLUGIN" "$TAG"
+
+      - name: Sign the checksums
+        if: steps.version.outputs.released == 'false' && matrix.plugin == 'semver'
+        working-directory: artifacts/release
+        run: >-
+          cosign sign-blob --yes
+          --output-signature=checksums.txt.sig
+          --output-certificate=checksums.txt.pem
+          checksums.txt
+
+      - name: Create the tag and the release
+        if: steps.version.outputs.released == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          flags=()
+          case "$VERSION" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$TAG" --repo "$RELEASE_REPO" --target "$GITHUB_SHA" \
+            --title "golem-$PLUGIN $VERSION" --generate-notes "${flags[@]}" artifacts/release/*

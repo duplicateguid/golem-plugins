@@ -1,0 +1,7 @@
+apiVersion: golem.udit.ca/v1
+kind: PluginRepo
+plugins:
+  - name: semver
+    path: projects/golem-semver
+    tagPattern: "projects/golem-{name}/v{version}"
+    shortDescription: "Deterministic versioning: version.yaml, merge conflicts and release resolution"

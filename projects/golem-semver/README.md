@@ -14,7 +14,7 @@ identical input and failing closed on anything ambiguous:
 It hardcodes nothing about any repository: the component graph is data (a
 `components.yaml` manifest), and versioning is driven by `version.yaml` and git
 history. Domain vocabulary is in
-[CONTEXT.md](https://github.com/duplicateguid/golem-semver/blob/main/CONTEXT.md).
+[CONTEXT.md](https://github.com/duplicateguid/golem-plugins/blob/main/CONTEXT.md).
 
 ## Install
 
@@ -26,14 +26,14 @@ From a local checkout of the repository, point at this directory, not at the
 repository root:
 
 ```sh
-gol plugin install /path/to/golem-semver/projects/golem-semver
+gol plugin install /path/to/golem-plugins/projects/golem-semver
 gol semver version
 ```
 
 Golem copies the directory into its plugin directory and builds it there.
 
 ```sh
-gol plugin install /path/to/golem-semver/projects/golem-semver --force   # copy again and rebuild
+gol plugin install /path/to/golem-plugins/projects/golem-semver --force   # copy again and rebuild
 gol plugin update semver    # rebuilds only if the checkout has a newer version
 gol plugin remove semver    # asks first; --yes skips the question
 ```
@@ -69,7 +69,7 @@ golem-semver
 │   │   └── validate        validate the component manifest only
 │   └── version-conflicts   version.yaml / Chart.yaml conflict resolution
 │       └── merge-driver    git merge driver (hidden; run by git)
-├── update                  install the latest release (never automatic)
+├── update                  install the newest release (never automatic)
 ├── version                 build version, commit and date
 └── help                    flags and usage for a command
 ```
@@ -323,9 +323,11 @@ golem-semver update
 
 Under Golem (`gol semver update`) it refuses: run `gol plugin update semver`.
 
-Downloads the latest `vX.Y.Z` release of `duplicateguid/golem-semver` for this
-platform with the GitHub CLI (`gh`), checks its SHA-256 against `checksums.txt`,
-and atomically replaces the running binary. It is the only way the binary
+Downloads the newest `projects/golem-semver/vX.Y.Z` release of
+`duplicateguid/golem-plugins` for this platform with the GitHub CLI (`gh`),
+checks its SHA-256 against `checksums.txt`, and atomically replaces the running
+binary. The repository releases several plugins, so the newest release is found
+from this plugin's tags, not from GitHub's "latest release". It is the only way the binary
 replaces itself. It refuses a development build, a binary managed by aqua, and a
 binary managed by Golem (`GOLEM_PLUGIN_DIR` is set, or it sits under a directory
 whose `plugin.yaml` names `semver`), which would leave the version Golem lists
@@ -361,4 +363,4 @@ version in `version.yaml`; it is also the plugin's install and update hook.
 The version is recorded in both `version.yaml` and `plugin.yaml`; a test keeps
 them equal. Tests, lint, packaging and releases are run from the repository root,
 described in the
-[repository README](https://github.com/duplicateguid/golem-semver#readme).
+[repository README](https://github.com/duplicateguid/golem-plugins#readme).

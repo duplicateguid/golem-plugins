@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -14,8 +15,9 @@ import (
 	"udit.ca/golem-semver/internal/selfupdate"
 )
 
-// releaseRepo is the GitHub repository golem-semver releases are published to.
-const releaseRepo = "duplicateguid/" + progName
+// releaseRepo is the GitHub repository golem-semver releases are published to,
+// beside the releases of its other plugins.
+const releaseRepo = "duplicateguid/golem-plugins"
 
 // envAquaRootDir is the environment variable aqua uses to override its install
 // root; aquaRootDirName is the directory name aqua uses by default
@@ -45,7 +47,7 @@ var (
 // golemUpdateCommand is how a Golem-installed plugin is updated.
 const golemUpdateCommand = "gol plugin update " + pluginName
 
-const updateLong = `Download the latest ` + progName + ` release archive for this platform, verify it
+const updateLong = `Download the newest ` + progName + ` release archive for this platform, verify it
 against the release's checksums.txt, and replace the running binary.
 
 The binary never updates itself automatically; ` + "`" + progName + " " + cmdUpdate + "`" + ` is the only way it
@@ -97,7 +99,7 @@ func runUpdate(command *cobra.Command) error {
 		return nil
 	}
 	_, _ = fmt.Fprintf(out, "Updated %s %s -> %s.\nRelease notes: https://github.com/%s/releases/tag/%s\n",
-		progName, result.From, result.To, releaseRepo, result.Tag)
+		progName, result.From, result.To, releaseRepo, url.PathEscape(result.Tag))
 	return nil
 }
 
@@ -105,8 +107,11 @@ func runUpdate(command *cobra.Command) error {
 func manualInstructions(exe string) string {
 	goos, goarch := platformFn()
 	asset := selfupdate.AssetName(progName, "*", goos, goarch)
-	return fmt.Sprintf("update manually with `gh release download --repo %s --pattern \"%s\"` "+
-		"and replace %s with the binary inside", releaseRepo, asset, exe)
+	// The repository's latest release may be another plugin's, so the tag has
+	// to be named.
+	return fmt.Sprintf("update manually with `gh release download <tag> --repo %s --pattern \"%s\"`, "+
+		"where <tag> is this program's newest tag on https://github.com/%s/releases, "+
+		"and replace %s with the binary inside", releaseRepo, asset, releaseRepo, exe)
 }
 
 // resolveExecutable returns the running binary's real path, following symlinks.

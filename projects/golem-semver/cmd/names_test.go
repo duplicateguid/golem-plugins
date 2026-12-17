@@ -53,7 +53,7 @@ func TestConfigNames(t *testing.T) {
 		"env prefix":      {envPrefix, "GOLEM_SEMVER"},
 		"config file":     {configFileName, "golem-semver.yaml"},
 		"user config dir": {userConfigDir, "$HOME/.config/golem-semver"},
-		"release repo":    {releaseRepo, "duplicateguid/golem-semver"},
+		"release repo":    {releaseRepo, "duplicateguid/golem-plugins"},
 	}
 	for name, tc := range cases {
 		if tc[0] != tc[1] {

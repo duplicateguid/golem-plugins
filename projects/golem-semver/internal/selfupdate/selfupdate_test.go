@@ -10,8 +10,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -76,31 +78,73 @@ func sum(b []byte) string {
 	return hex.EncodeToString(h[:])
 }
 
-// fakeGH serves `gh api .../releases/latest` and `gh release download` from
-// memory, writing the requested assets into --dir.
+// releaseTag is this plugin's tag for version.
+func releaseTag(version string) string { return tagPrefix + version }
+
+// fakeGH serves the tag listing, `gh api .../releases/tags/<tag>` and
+// `gh release download` from memory, writing the requested assets into --dir.
 type fakeGH struct {
-	tag       string
-	assets    map[string][]byte
-	apiErr    error
-	dlErr     error
-	downloads int
+	// tags are the repository's tags that match the listed prefix.
+	tags []string
+	// absent tags have no release; hidden ones are drafts or prereleases.
+	absent     map[string]bool
+	hidden     map[string]bool
+	assets     map[string][]byte
+	apiErr     error
+	releaseErr error
+	dlErr      error
+	// asked records the tags a release was requested for, in order.
+	asked      []string
+	downloaded string
+	downloads  int
 }
 
 func (f *fakeGH) run(name string, args ...string) (string, error) {
-	if name != "gh" || len(args) == 0 {
+	if name != "gh" || len(args) < 2 {
 		return "", fmt.Errorf("unexpected command %s %v", name, args)
 	}
 	switch args[0] {
 	case "api":
-		return f.tag, f.apiErr
+		return f.api(args[1])
 	case "release":
 		f.downloads++
+		f.downloaded = args[2]
 		if f.dlErr != nil {
 			return "", f.dlErr
 		}
 		return "", f.download(args)
 	default:
 		return "", fmt.Errorf("unexpected gh %v", args)
+	}
+}
+
+func (f *fakeGH) api(endpoint string) (string, error) {
+	const listing, byTag = "repos/o/r/git/matching-refs/tags/" + tagPrefix, "repos/o/r/releases/tags/"
+	if endpoint == listing {
+		refs := make([]string, 0, len(f.tags))
+		for _, tag := range f.tags {
+			refs = append(refs, refPrefix+tag)
+		}
+		return strings.Join(refs, "\n"), f.apiErr
+	}
+	escaped, ok := strings.CutPrefix(endpoint, byTag)
+	if !ok || strings.Contains(escaped, "/") {
+		return "", fmt.Errorf("unexpected endpoint %q", endpoint)
+	}
+	tag, err := url.PathUnescape(escaped)
+	if err != nil {
+		return "", err
+	}
+	f.asked = append(f.asked, tag)
+	switch {
+	case f.releaseErr != nil:
+		return "", f.releaseErr
+	case f.absent[tag]:
+		return "", errors.New("gh: Not Found (HTTP 404)")
+	case f.hidden[tag]:
+		return "true", nil
+	default:
+		return "false", nil
 	}
 }
 
@@ -165,16 +209,19 @@ func writeExe(t *testing.T, body string) string {
 func TestUpdateInstallsNewerRelease(t *testing.T) {
 	for _, goos := range []string{"linux", "darwin", "windows"} {
 		t.Run(goos, func(t *testing.T) {
-			gh := &fakeGH{tag: "v1.3.0", assets: release(t, goos, "1.3.0", "new binary")}
+			gh := &fakeGH{tags: []string{releaseTag("1.3.0")}, assets: release(t, goos, "1.3.0", "new binary")}
 			exe := writeExe(t, "old binary")
 
 			res, err := newTestUpdater(t, goos, gh).Update("1.2.0", exe)
 			if err != nil {
 				t.Fatalf("Update: %v", err)
 			}
-			want := Result{From: "1.2.0", To: "1.3.0", Tag: "v1.3.0", Updated: true}
+			want := Result{From: "1.2.0", To: "1.3.0", Tag: releaseTag("1.3.0"), Updated: true}
 			if res != want {
 				t.Errorf("result = %+v, want %+v", res, want)
+			}
+			if gh.downloaded != releaseTag("1.3.0") {
+				t.Errorf("downloaded from %q, want the listed tag", gh.downloaded)
 			}
 			got, err := os.ReadFile(exe)
 			if err != nil {
@@ -202,21 +249,110 @@ func TestUpdateUpToDate(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			gh := &fakeGH{tag: "v1.3.0"}
+			gh := &fakeGH{tags: []string{releaseTag("1.3.0")}}
 			exe := writeExe(t, "old")
 			res, err := newTestUpdater(t, "linux", gh).Update(tc.current, exe)
 			if err != nil {
 				t.Fatalf("Update: %v", err)
 			}
-			if res.Updated || gh.downloads != 0 {
-				t.Errorf("must not download when up to date: %+v, downloads=%d", res, gh.downloads)
+			if res.Updated || gh.downloads != 0 || len(gh.asked) != 0 {
+				t.Errorf("must ask for no release when up to date: %+v, downloads=%d, asked %v", res, gh.downloads, gh.asked)
+			}
+		})
+	}
+}
+
+// Which release an update takes from the tags a shared repository lists.
+func TestUpdateChoosesTheNewestPublishedRelease(t *testing.T) {
+	tags := func(versions ...string) []string {
+		out := make([]string, 0, len(versions))
+		for _, v := range versions {
+			out = append(out, releaseTag(v))
+		}
+		return out
+	}
+	set := func(versions ...string) map[string]bool {
+		out := map[string]bool{}
+		for _, tag := range tags(versions...) {
+			out[tag] = true
+		}
+		return out
+	}
+	tests := []struct {
+		name      string
+		gh        fakeGH
+		wantTo    string
+		wantAsked []string
+		wantErr   string
+	}{
+		{
+			name:      "by version, not by listing order",
+			gh:        fakeGH{tags: tags("1.9.0", "1.10.0", "1.3.0")},
+			wantTo:    "1.10.0",
+			wantAsked: tags("1.10.0"),
+		},
+		{
+			name:      "prerelease and unparseable tags are not candidates",
+			gh:        fakeGH{tags: append(tags("2.0.0-rc.1", "next", "1.3.0"), "projects/golem-other/v9.0.0")},
+			wantTo:    "1.3.0",
+			wantAsked: tags("1.3.0"),
+		},
+		{
+			name:      "a tag without a release and a draft are passed over",
+			gh:        fakeGH{tags: tags("1.3.0", "1.4.0", "1.5.0"), absent: set("1.5.0"), hidden: set("1.4.0")},
+			wantTo:    "1.3.0",
+			wantAsked: tags("1.5.0", "1.4.0", "1.3.0"),
+		},
+		{
+			name:      "nothing newer is published",
+			gh:        fakeGH{tags: tags("1.2.0", "1.3.0"), absent: set("1.3.0")},
+			wantTo:    "1.2.0",
+			wantAsked: tags("1.3.0"),
+		},
+		{
+			name: "only the newest five are asked for",
+			gh: fakeGH{
+				tags:   tags("1.3.0", "1.4.0", "1.5.0", "1.6.0", "1.7.0", "1.8.0"),
+				absent: set("1.4.0", "1.5.0", "1.6.0", "1.7.0", "1.8.0"),
+			},
+			wantAsked: tags("1.8.0", "1.7.0", "1.6.0", "1.5.0", "1.4.0"),
+			wantErr:   "up to " + releaseTag("1.8.0"),
+		},
+		{
+			name:    "no tag at all",
+			gh:      fakeGH{},
+			wantErr: "o/r has no " + tagPrefix + "X.Y.Z tag",
+		},
+		{
+			name:      "a release query that fails is not an absent release",
+			gh:        fakeGH{tags: tags("1.3.0"), releaseErr: errors.New("gh: rate limited (HTTP 403)")},
+			wantAsked: tags("1.3.0"),
+			wantErr:   "querying release " + releaseTag("1.3.0"),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			gh := tc.gh
+			if tc.wantTo != "" {
+				gh.assets = release(t, "linux", tc.wantTo, "new")
+			}
+			res, err := newTestUpdater(t, "linux", &gh).Update("1.2.0", writeExe(t, "old"))
+			if tc.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+					t.Errorf("err = %v, want it to contain %q", err, tc.wantErr)
+				}
+			} else if err != nil || res.To != tc.wantTo {
+				t.Errorf("Update() = %+v, %v; want %s", res, err, tc.wantTo)
+			}
+			if !slices.Equal(gh.asked, tc.wantAsked) {
+				t.Errorf("releases asked for = %v, want %v", gh.asked, tc.wantAsked)
 			}
 		})
 	}
 }
 
 func TestInstallTempDirFailure(t *testing.T) {
-	gh := &fakeGH{tag: "v1.3.0"}
+	gh := &fakeGH{tags: []string{releaseTag("1.3.0")}}
 	u := newTestUpdater(t, "linux", gh)
 	u.TempDir = filepath.Join(t.TempDir(), "missing")
 	exe := writeExe(t, "old")
@@ -234,6 +370,11 @@ func TestUpdateErrors(t *testing.T) {
 	withChecksums := func(content string) map[string][]byte {
 		return map[string][]byte{asset: good[asset], checksumsName: []byte(content)}
 	}
+	published := func(assets map[string][]byte) *fakeGH {
+		return &fakeGH{tags: []string{releaseTag("1.3.0")}, assets: assets}
+	}
+	failingDownload := published(nil)
+	failingDownload.dlErr = errors.New("404")
 	tests := []struct {
 		name    string
 		current string
@@ -243,14 +384,13 @@ func TestUpdateErrors(t *testing.T) {
 	}{
 		{name: "dev build", current: "dev", gh: &fakeGH{}, wantErr: "development build"},
 		{name: "gh missing", current: "1.2.0", gh: &fakeGH{}, noGH: true, wantErr: "gh) is required"},
-		{name: "api failure", current: "1.2.0", gh: &fakeGH{apiErr: errors.New("boom")}, wantErr: "querying the latest release"},
-		{name: "bare tag", current: "1.2.0", gh: &fakeGH{tag: "1.1.6"}, wantErr: `"1.1.6" is not a vX.Y.Z release`},
-		{name: "unparseable tag", current: "1.2.0", gh: &fakeGH{tag: "vnext"}, wantErr: `latest release "vnext"`},
-		{name: "download failure", current: "1.2.0", gh: &fakeGH{tag: "v1.3.0", dlErr: errors.New("404")}, wantErr: "downloading " + asset},
-		{name: "asset missing", current: "1.2.0", gh: &fakeGH{tag: "v1.3.0", assets: map[string][]byte{checksumsName: good[checksumsName]}}, wantErr: "reading " + asset},
-		{name: "checksums missing", current: "1.2.0", gh: &fakeGH{tag: "v1.3.0", assets: map[string][]byte{asset: good[asset]}}, wantErr: "reading checksums.txt"},
-		{name: "no checksum entry", current: "1.2.0", gh: &fakeGH{tag: "v1.3.0", assets: withChecksums(sum(nil) + "  other.tar.gz\n")}, wantErr: "has no entry for " + asset},
-		{name: "checksum mismatch", current: "1.2.0", gh: &fakeGH{tag: "v1.3.0", assets: withChecksums(sum(nil) + "  " + asset + "\n")}, wantErr: "checksum mismatch"},
+		{name: "listing failure", current: "1.2.0", gh: &fakeGH{apiErr: errors.New("boom")}, wantErr: "listing release tags"},
+		{name: "no release tag", current: "1.2.0", gh: &fakeGH{tags: []string{releaseTag("next")}}, wantErr: "has no " + tagPrefix},
+		{name: "download failure", current: "1.2.0", gh: failingDownload, wantErr: "downloading " + asset},
+		{name: "asset missing", current: "1.2.0", gh: published(map[string][]byte{checksumsName: good[checksumsName]}), wantErr: "reading " + asset},
+		{name: "checksums missing", current: "1.2.0", gh: published(map[string][]byte{asset: good[asset]}), wantErr: "reading checksums.txt"},
+		{name: "no checksum entry", current: "1.2.0", gh: published(withChecksums(sum(nil) + "  other.tar.gz\n")), wantErr: "has no entry for " + asset},
+		{name: "checksum mismatch", current: "1.2.0", gh: published(withChecksums(sum(nil) + "  " + asset + "\n")), wantErr: "checksum mismatch"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

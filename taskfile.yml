@@ -1,10 +1,13 @@
 version: "3"
 
+# build, test, lint and package run for every plugin, or for one with
+# PLUGIN=<name>. Each plugin keeps its own version in
+# projects/golem-<name>/version.yaml.
+
 vars:
-  # Required by golem for versioning: this repository's own tool computes it
-  # from source, so it needs no installed plugin; "dev" if that fails.
-  SEMVER:
-    sh: 'echo "${VERSION_TAG:-$(go -C projects/golem-semver run . repo-version --file ../../version.yaml 2>/dev/null || echo dev)}"'
+  # Every plugin of this repository, by the name its include has below.
+  PLUGINS: semver
+  SELECTED: "{{.PLUGIN | default .PLUGINS}}"
   # Required by golem for build control (drop-in CLI args).
   SKIP_VALIDATION_ARG: '{{.SKIP_VALIDATION_ARG | default ""}}'
   # Required by golem.
@@ -24,14 +27,18 @@ tasks:
 
   # ─── Build ──────────────────────────────────────────────────
   build:
-    desc: Build the plugin binary into projects/golem-semver/bin with plain go build (no gol needed)
+    desc: Build plugin binaries into projects/golem-<name>/bin with plain go build (no gol needed)
     cmds:
-      - task: semver:build
+      - for: { var: SELECTED }
+        task: "{{.ITEM}}:build"
 
   package:
-    desc: Build the plugin release archives for every platform into artifacts/release
+    # Each plugin's release descriptor has the same name, so after packaging
+    # several the last one remains. A release packages one plugin.
+    desc: Build the plugin release assets for every platform into artifacts/release
     cmds:
-      - bash .github/scripts/package-plugin.sh
+      - for: { var: SELECTED }
+        cmd: bash .github/scripts/package-plugin.sh {{.ITEM}}
 
   build-golem-semver:
     # Hand-written: the generated task runs `gol build go`, which would not
@@ -76,27 +83,32 @@ tasks:
   test:
     desc: Run the unit tests
     cmds:
-      - task: semver:test
+      - for: { var: SELECTED }
+        task: "{{.ITEM}}:test"
 
   cover:
     desc: Run the unit tests and fail below the coverage floor
     cmds:
-      - task: semver:cover
+      - for: { var: SELECTED }
+        task: "{{.ITEM}}:cover"
 
   lint:
     desc: Lint with golangci-lint
     cmds:
-      - task: semver:lint
+      - for: { var: SELECTED }
+        task: "{{.ITEM}}:lint"
 
   fmt:
     desc: Format the code (gofmt, goimports)
     cmds:
-      - task: semver:fmt
+      - for: { var: SELECTED }
+        task: "{{.ITEM}}:fmt"
 
   fmt:check:
     desc: Fail if any file is not formatted (writes nothing)
     cmds:
-      - task: semver:fmt:check
+      - for: { var: SELECTED }
+        task: "{{.ITEM}}:fmt:check"
 
   guard:
     desc: Fail if a retired name is in the tree
