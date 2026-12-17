@@ -60,7 +60,7 @@ func TestPluginManifestIdentity(t *testing.T) {
 		"apiVersion": {m.APIVersion, "golem.udit.ca/v2"},
 		"name":       {m.Name, pluginName},
 		"command":    {m.Command, "./bin/" + cmd.NewRootCmd().Name()},
-		"homepage":   {m.Homepage, "https://github.com/duplicateguid/golem-semver"},
+		"homepage":   {m.Homepage, "https://github.com/duplicateguid/golem-plugins"},
 		"golemMajor": {fmt.Sprint(m.GolemMajor), "1"},
 		"install":    {m.Hooks["install"], "task build"},
 		"update":     {m.Hooks["update"], "task build"},

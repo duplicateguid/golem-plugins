@@ -87,8 +87,9 @@ Each plugin is released on its own, as one GitHub release tagged
 module in a subdirectory.
 
 `.github/workflows/release.yaml` releases a plugin when its `version.yaml`
-changes on `main`, or when run by hand with the plugin's name. A version whose
-tag exists is left alone. To release, raise `version.yaml` (and the `version` in
+changes on `main`, or when run by hand on `main` with the plugin's name; it
+refuses any other ref. A version whose tag exists is left alone. The release
+notes start at that plugin's previous tag. To release, raise `version.yaml` (and the `version` in
 `plugin.yaml`, which the packager checks) and merge. A release holds, for linux,
 darwin and windows on amd64 and arm64:
 

@@ -13,7 +13,7 @@ longDescription: |
     here names a golem-semver config file, even before "semver". Choose gol's
     config directory with GOLEM_CONFIG_DIR instead.
 author: golem-team
-homepage: https://github.com/duplicateguid/golem-semver
+homepage: https://github.com/duplicateguid/golem-plugins
 golemMajor: 1
 examples:
     - "gol semver repo-version"
