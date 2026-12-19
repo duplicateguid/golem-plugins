@@ -1,0 +1,37 @@
+# Sidebar of the docs section. `page` is the content path of each page; the
+# order here is the order of the sidebar and of the previous/next links.
+- title: Documentation
+  pages:
+    - title: Overview
+      page: /docs
+    - title: Install
+      page: /docs/install
+
+- title: semver
+  pages:
+    - title: Overview
+      page: /docs/semver
+    - title: Commands
+      page: /docs/semver/commands
+    - title: version.yaml
+      page: /docs/semver/version-yaml
+    - title: Version conflicts
+      page: /docs/semver/conflicts
+    - title: Release resolution
+      page: /docs/semver/resolve-release
+    - title: Configuration and exit codes
+      page: /docs/semver/configuration
+
+- title: Design
+  pages:
+    - title: Concepts
+      page: /docs/concepts
+    - title: Architecture
+      page: /docs/architecture
+
+- title: Project
+  pages:
+    - title: Build and develop
+      page: /docs/building
+    - title: Releases
+      page: /docs/releases

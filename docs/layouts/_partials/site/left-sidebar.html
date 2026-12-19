@@ -1,0 +1,31 @@
+<aside id="left-sidebar">
+	<div>
+		<button class="btn">{{ partial "icon.html" "close" }} {{ i18n "close" }}</button>
+	</div>
+
+	<a href="{{ site.Home.Permalink }}" class="site-logo">
+		{{ with resources.Get "logo.svg" }}
+		    {{ .Content | replaceRE "linear-gradient-id" "linear-gradient-id-x" | safeHTML }}
+		{{ end }}
+	</a>
+
+	{{ $sectionMenu := index (where site.Menus.main "Identifier" page.Section) 0 }}
+	<nav aria-label="{{ with $sectionMenu }}{{ .Name }}{{ end }} Pages">
+		{{ $items := partial "docs/sidebar-items.html" page }}
+		{{ $current := page.RelPermalink }}
+		{{ range $group := index hugo.Data site.Language.Lang page.Section "sidebar" }}
+		<details open>
+			<summary>{{ $group.title }}</summary>
+			<ul>
+				{{ range where $items "group" $group.title }}
+				    <li>
+				    	<a href="{{ .href }}" {{ if eq .href $current }} class="active" aria-current="page" {{ end }}>
+				    		{{ .title }}
+				    	</a>
+				    </li>
+				{{ end }}
+			</ul>
+		</details>
+		{{ end }}
+	</nav>
+</aside>

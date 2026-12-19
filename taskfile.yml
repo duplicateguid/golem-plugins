@@ -122,3 +122,24 @@ tasks:
       - task: lint
       - task: cover
       - task: guard
+
+  docs:serve:
+    desc: Serve the documentation site with live reload at http://localhost:1313 (search needs docs:preview)
+    dir: '{{.ROOT_DIR}}/docs'
+    cmds:
+      - hugo server --printPathWarnings
+
+  docs:build:
+    desc: Build the documentation site into docs/public and index it for search; any Hugo warning fails the build
+    dir: '{{.ROOT_DIR}}/docs'
+    cmds:
+      - hugo build --gc --minify --cleanDestinationDir --panicOnWarning --printPathWarnings {{with .BASE_URL}}--baseURL '{{.}}'{{end}}
+      - pagefind --site public
+
+  docs:preview:
+    desc: Build the documentation site with search and serve it at http://localhost:1414
+    dir: '{{.ROOT_DIR}}/docs'
+    cmds:
+      - task: docs:build
+        vars: {BASE_URL: 'http://localhost:1414/'}
+      - pagefind --site public --serve
