@@ -1,0 +1,16 @@
+{{- /*
+  Resolves an image path to a page resource or a global asset (assets/, or a
+  folder mounted into it), so a Markdown image works on the site wherever the
+  site is served from. An image that matches neither fails the build.
+*/ -}}
+{{- $u := urls.Parse .Destination -}}
+{{- $src := .Destination -}}
+{{- if not $u.IsAbs -}}
+  {{- with or (.PageInner.Resources.Get $u.Path) (resources.Get (strings.TrimLeft "./" $u.Path)) -}}
+    {{- $src = .RelPermalink -}}
+  {{- else -}}
+    {{- errorf "%s: image %q matches no page resource or asset" .PageInner.File.Path .Destination -}}
+  {{- end -}}
+{{- end -}}
+<img src="{{ $src }}" alt="{{ .PlainText }}"{{ with .Title }} title="{{ . }}"{{ end }} loading="lazy">
+{{- /* chomp trailing newline */ -}}

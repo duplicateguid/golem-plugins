@@ -1,0 +1,36 @@
+{{- /*
+  Flattens data/<lang>/<section>/sidebar.yml into a list of links.
+
+  Each page entry takes a title and, optionally, `page`: the content path of the
+  page (for example /docs/commands). Without `page`, the link follows the theme's
+  rule: /<section>/[<subSection>/]<urlized title>/.
+
+  Returns a slice of dicts: group, title, href.
+*/ -}}
+{{- $items := slice -}}
+{{- $section := .Section -}}
+{{- with index hugo.Data site.Language.Lang $section "sidebar" -}}
+  {{- range . -}}
+    {{- $group := .title -}}
+    {{- $subSection := .subSection -}}
+    {{- range .pages -}}
+      {{- $href := "" -}}
+      {{- with .page -}}
+        {{- with site.GetPage . -}}
+          {{- $href = .RelPermalink -}}
+        {{- else -}}
+          {{- errorf "sidebar: no page %q in data/%s/%s/sidebar.yml" . site.Language.Lang $section -}}
+        {{- end -}}
+      {{- else -}}
+        {{- $slug := .title | urlize | replaceRE `\.` "-" -}}
+        {{- with $subSection -}}
+          {{- $href = printf "/%s/%s/%s/" $section . $slug | relURL -}}
+        {{- else -}}
+          {{- $href = printf "/%s/%s/" $section $slug | relURL -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $items = $items | append (dict "group" $group "title" .title "href" $href) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $items -}}

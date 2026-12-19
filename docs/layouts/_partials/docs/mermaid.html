@@ -1,0 +1,21 @@
+{{- /*
+  Loads Mermaid (pinned, with subresource integrity) on pages that have a
+  mermaid code block, and re-renders the diagrams when the colour theme changes.
+*/ -}}
+{{- if .Store.Get "hasMermaid" -}}
+<script src="https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js" integrity="sha384-TxQHtmX41zT7+Usuq2Lc2q3Scx8O5jnvSSzQp9Gc4i6ikEsihcZ8gi3eLehP3b5F" crossorigin="anonymous"></script>
+<script>
+  (() => {
+    const blocks = [...document.querySelectorAll('pre.mermaid')];
+    blocks.forEach(el => { el.dataset.source = el.textContent; });
+    const render = () => {
+      const dark = document.documentElement.getAttribute('data-color') === 'dark';
+      mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default' });
+      blocks.forEach(el => { el.removeAttribute('data-processed'); el.textContent = el.dataset.source; });
+      mermaid.run({ nodes: blocks });
+    };
+    render();
+    new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-color'] });
+  })();
+</script>
+{{- end -}}

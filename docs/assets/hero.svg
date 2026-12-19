@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 372 52" width="1116" height="156" role="img" aria-label="golem-plugins">
+<g>
+  <line x1="26" y1="26" x2="10" y2="12" stroke="#E0952E" stroke-width="3"/>
+  <line x1="26" y1="26" x2="44" y2="12" stroke="#E0952E" stroke-width="3"/>
+  <line x1="26" y1="26" x2="12" y2="42" stroke="#E0952E" stroke-width="3"/>
+  <line x1="26" y1="26" x2="42" y2="42" stroke="#E0952E" stroke-width="3"/>
+  <circle cx="26" cy="26" r="8" fill="#E0952E"/>
+  <circle cx="10" cy="12" r="5" fill="currentColor"/>
+  <circle cx="44" cy="12" r="5" fill="currentColor"/>
+  <circle cx="12" cy="42" r="5" fill="currentColor"/>
+  <circle cx="42" cy="42" r="5" fill="currentColor"/>
+</g>
+<text x="60" y="37" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="30" font-weight="600" fill="currentColor">golem-plugins</text>
+</svg>

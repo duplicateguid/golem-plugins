@@ -1,0 +1,32 @@
+header:
+  title: Where to go next
+  description: Install a plugin, then read how semver decides.
+
+items:
+  - icon: build/terminal
+    title: semver commands
+    description: repo-version, bump and update.
+    link:
+      label: Read
+      url: docs/semver/commands/
+
+  - icon: menu_book
+    title: Concepts
+    description: The vocabulary behind semver.
+    link:
+      label: Read
+      url: docs/concepts/
+
+  - icon: science
+    title: Release resolution
+    description: From changed paths to a release plan.
+    link:
+      label: Read
+      url: docs/semver/resolve-release/
+
+  - icon: build/web
+    title: Releases
+    description: How each plugin is released.
+    link:
+      label: Read
+      url: docs/releases/

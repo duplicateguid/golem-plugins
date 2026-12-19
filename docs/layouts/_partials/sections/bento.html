@@ -1,0 +1,18 @@
+{{- /* Theme's bento section; a card with a `link` (a site path or URL) is a link. */ -}}
+<section class="bento-section">
+
+	{{ range .items }}
+	{{ $item := . }}
+	{{ with .link }}
+		{{ $ext := (urls.Parse .).IsAbs }}
+		<a class="bento-card {{ $item.col }}" href="{{ if $ext }}{{ . }}{{ else }}{{ . | relLangURL }}{{ end }}"{{ if $ext }} rel="external" target="_blank"{{ end }}>
+			{{ partial "sections/bento-card-body.html" $item }}
+		</a>
+	{{ else }}
+		<div class="bento-card {{ .col }}">
+			{{ partial "sections/bento-card-body.html" . }}
+		</div>
+	{{ end }}
+	{{ end }}
+
+</section>

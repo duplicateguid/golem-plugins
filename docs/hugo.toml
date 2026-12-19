@@ -1,0 +1,79 @@
+# Hugo site for the golem-plugins documentation, built on the E25DX theme
+# (https://github.com/dumindu/E25DX), imported as a Hugo module (see go.mod).
+#
+# Theme templates that do not build on current Hugo are overridden in layouts/;
+# see README.md.
+
+baseURL = 'https://duplicateguid.github.io/golem-plugins/'
+title = 'golem-plugins'
+enableGitInfo = true
+enableRobotsTXT = true
+disableKinds = ['taxonomy', 'term', 'rss']
+defaultContentLanguage = 'en'
+
+[module]
+  [module.hugoVersion]
+    extended = false
+    min = '0.172.0'
+  [[module.imports]]
+    path = 'github.com/dumindu/E25DX'
+
+[languages]
+  [languages.en]
+    label = 'English'
+    locale = 'en-US'
+    contentDir = 'content'
+    title = 'golem-plugins'
+    weight = 1
+    [languages.en.params]
+      description = 'Plugins for Golem, each with its own version and releases'
+
+[markup]
+  [markup.highlight]
+    noClasses = false
+  [markup.goldmark.renderer]
+    unsafe = true
+  [markup.goldmark.parser.attribute]
+    block = true
+    title = true
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 3
+    pre = '<nav id="TableOfContents" aria-label="Table of Contents">'
+    post = '</nav>'
+
+[params]
+  enableOGXSEO = false
+  # Search: docs:build runs `pagefind --site public` after `hugo build`.
+  enablePageFind = true
+  [params.project]
+    startYear = 2026
+    presentYear = 2026
+    [params.project.repo]
+      main = 'https://github.com/duplicateguid/golem-plugins'
+    [params.project.themeColor]
+      light = '#ffffff'
+      dark = '#101010'
+  [params.author]
+    name = 'duplicateguid'
+    url = 'https://github.com/duplicateguid'
+  [params.services]
+    umami = false
+
+[services.googleAnalytics]
+  ID = ''
+
+[[menus.main]]
+  identifier = 'home'
+  name = 'Home'
+  pageRef = '/'
+  weight = 1
+  [menus.main.params]
+    icon = 'home'
+[[menus.main]]
+  identifier = 'docs'
+  name = 'Documentation'
+  pageRef = '/docs'
+  weight = 2
+  [menus.main.params]
+    icon = 'menu_book'

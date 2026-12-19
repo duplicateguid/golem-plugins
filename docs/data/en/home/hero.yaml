@@ -1,0 +1,15 @@
+badge: Golem plugins · Go
+
+svg: hero.svg
+
+title: Plugins for Golem, <br/> each with its own releases
+
+description: Start with `semver`, deterministic versioning from `version.yaml`, merge conflicts and release resolution.
+
+btn_primary:
+  label: Get started
+  url: docs/install/
+
+btn_secondary:
+  label: GitHub
+  url: https://github.com/duplicateguid/golem-plugins

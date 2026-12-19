@@ -1,0 +1,22 @@
+{{- /*
+  Resolves links to other Markdown files (commands.md, ../config.md#targets)
+  to the pages they became, so the docs read the same on GitHub and on the
+  site. A relative link that matches no page or file fails the build.
+*/ -}}
+{{- $dest := .Destination -}}
+{{- $u := urls.Parse $dest -}}
+{{- $external := $u.IsAbs -}}
+{{- if and (not $external) $u.Path (not (hasPrefix $u.Path "/")) -}}
+  {{- with or (.PageInner.GetPage $u.Path) (.PageInner.GetPage (strings.TrimSuffix ".md" $u.Path)) -}}
+    {{- $dest = .RelPermalink -}}
+    {{- with $u.Fragment }}{{ $dest = printf "%s#%s" $dest . }}{{ end -}}
+  {{- else -}}
+    {{- with .PageInner.Resources.Get $u.Path -}}
+      {{- $dest = .RelPermalink -}}
+    {{- else -}}
+      {{- errorf "%s: link %q matches no page or file" .PageInner.File.Path $dest -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+<a href="{{ $dest | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $external }} target="_blank" rel="noopener"{{ end }}>{{ .Text | safeHTML }}</a>
+{{- /* chomp trailing newline */ -}}

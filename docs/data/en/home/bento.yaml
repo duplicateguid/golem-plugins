@@ -1,0 +1,28 @@
+items:
+  - col: col-7
+    icon: bento/rocket_launch
+    title: Deterministic versioning
+    description: "`gol semver` gives byte-identical output for identical input and fails closed on anything ambiguous."
+    badges: [ repo-version, bump, update ]
+    link: docs/semver/commands/
+
+  - col: col-5
+    icon: bento/shield
+    title: Conflicts resolved, or refused
+    description: Two conflicting `version.yaml` sides reconcile by rule, with a git merge driver, or stop for a person.
+    badges: [ deconflict, merge driver ]
+    link: docs/semver/conflicts/
+
+  - col: col-5
+    icon: bento/extension
+    title: Release resolution
+    description: Given the changed paths, work out what must build, test, version and release from a component manifest.
+    badges: [ components.yaml ]
+    link: docs/semver/resolve-release/
+
+  - col: col-7
+    icon: bento/palette
+    title: One release per plugin
+    description: Each plugin has its own `version.yaml`, its own tags and signed release assets for linux, darwin and windows.
+    badges: [ Tags per plugin, cosign ]
+    link: docs/releases/
