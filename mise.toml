@@ -3,4 +3,4 @@
 [tools]
 # Documentation site (docs/): Hugo builds it, Pagefind indexes it for search.
 hugo = "0.172.4"
-"github:CloudCannon/pagefind" = { version = "1.6.0", asset_pattern = "pagefind-v*" }
+"github:CloudCannon/pagefind" = "1.6.0"
