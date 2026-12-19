@@ -1,0 +1,21 @@
+/* Site additions on top of the E25DX theme (loaded after the theme's CSS). */
+
+/* Bento cards that link somewhere read as cards, not as underlined text. */
+a.bento-card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.bento-card:hover h3 {
+  text-decoration: underline;
+}
+
+/* Mermaid diagrams: centred, on the page background rather than a code panel. */
+#article-body pre.mermaid {
+  display: flex;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  padding: var(--padding) 0;
+}

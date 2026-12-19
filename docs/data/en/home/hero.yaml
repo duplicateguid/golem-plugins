@@ -8,7 +8,7 @@ description: Start with `semver`, deterministic versioning from `version.yaml`, 
 
 btn_primary:
   label: Get started
-  url: /docs/install/
+  url: docs/install/
 
 btn_secondary:
   label: GitHub

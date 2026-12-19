@@ -1,0 +1,5 @@
+# Settings for `hugo server` (the development environment), merged over
+# ../../hugo.toml. Pagefind only indexes a build (task docs:build or
+# docs:preview), so search is turned off here rather than left broken.
+[params]
+  enablePageFind = false

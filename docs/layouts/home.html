@@ -38,6 +38,8 @@
 		}}
 	{{ end }}
 
+	{{ with resources.Get "css/custom.css" }}{{ $cssFiles = $cssFiles | append . }}{{ end }}
+
 	{{ $css := $cssFiles | resources.Concat "assets/css/home.css" | minify | fingerprint }}
 	<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.integrity }}">
 

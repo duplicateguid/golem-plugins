@@ -26,6 +26,8 @@ Settings > Pages > Source to "GitHub Actions".
 | `data/en/home/` | Home page blocks: `hero.yaml`, `bento.yaml`, `card-grid.yaml` |
 | `assets/logo.svg`, `assets/hero.svg` | Header logo and home page hero image |
 | `static/` | `manifest.json` and `sw.js`, copied from the theme with this site's names |
+| `assets/css/custom.css` | Site CSS, loaded after the theme's |
+| `config/development/hugo.toml` | Settings for `hugo server` only: search is off, since Pagefind only indexes a build |
 | `layouts/` | Overrides of theme templates (below) |
 
 ## Writing pages
@@ -46,12 +48,14 @@ pages. These files in `layouts/` shadow the theme's copies with those fixes:
 
 | File | Change from the theme |
 |---|---|
-| `single.html`, `home.html` | `hugo.Data`, `site.Language.Locale`, `.Description`; the subtitle comes from `lead` in front matter instead of `summary` |
+| `single.html`, `home.html` | `hugo.Data`, `site.Language.Locale`, `.Description`; the subtitle comes from `lead` in front matter instead of `summary`; `assets/css/custom.css` is added after the theme's CSS; `single.html` loads Mermaid when needed |
 | `list.html` | New: the same as `single.html`, for section pages (`_index.md`) |
 | `_partials/site/left-sidebar.html`, `_partials/main-content/footer.html` | Read the sidebar from `hugo.Data` through `_partials/docs/sidebar-items.html`, which also accepts a `page` path per entry instead of deriving the URL from the title |
 | `_partials/docs/sidebar-items.html` | New: flattens `sidebar.yml` into links; fails the build on an unknown `page` |
 | `_partials/main-content/nav.html`, `_partials/components/theme-dropdown.html` | `hugo.Data` |
 | `_markup/render-link.html` | Resolves links to `.md` files to page URLs and fails on broken ones; external links open in a new tab, as in the theme |
+| `_markup/render-codeblock-mermaid.html`, `_partials/docs/mermaid.html` | New: render ```` ```mermaid ```` blocks as diagrams; Mermaid (pinned, with an integrity hash) is loaded from jsDelivr only on pages that have one |
+| `_partials/sections/bento.html`, `bento-card-body.html` | A home page bento card with a `link` is a link |
 | `_markup/render-image.html` | New: resolves an image to a page resource or an asset (`assets/`, or a folder mounted there in `hugo.toml`) and fails on a missing one |
 
 These overrides are the same in every repository that uses this setup, and are meant to move into `gol generate docs`.

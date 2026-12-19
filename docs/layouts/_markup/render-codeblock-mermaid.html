@@ -1,0 +1,6 @@
+{{- /*
+  Renders ```mermaid code blocks as diagrams. The page loads Mermaid only when
+  it has one (see _partials/docs/mermaid.html).
+*/ -}}
+<pre class="mermaid">{{ .Inner | htmlEscape | safeHTML }}</pre>
+{{- .Page.Store.Set "hasMermaid" true -}}
