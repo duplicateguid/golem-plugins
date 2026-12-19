@@ -2,7 +2,8 @@
 
 This folder is a [Hugo](https://gohugo.io) site using the [E25DX](https://github.com/dumindu/E25DX) theme, with
 [Pagefind](https://pagefind.app) for search. Hugo and Pagefind are pinned in the repository's `mise.toml`
-(`mise install` provisions them).
+The `docs:*` tasks run them through `mise exec`, which
+installs the pinned versions on first use, so mise needs to be installed but not activated in your shell.
 
 | Task | Does |
 |---|---|
