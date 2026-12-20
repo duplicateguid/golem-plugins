@@ -11,11 +11,84 @@ a.bento-card:hover h3 {
   text-decoration: underline;
 }
 
-/* Mermaid diagrams: centred, on the page background rather than a code panel. */
-#article-body pre.mermaid {
+/* Mermaid diagram viewer (figure.diagram-viewer): markup from
+   layouts/_markup/render-codeblock-mermaid.html, behaviour from
+   assets/js/mermaid/diagram-viewer.js. */
+.diagram-viewer {
+  --diagram-height: 480px;
+  position: relative;
+  margin: 1.5rem 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+}
+
+.diagram-viewer__toolbar {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 2;
   display: flex;
-  justify-content: center;
-  background: transparent;
+  gap: 0.25rem;
+}
+
+.diagram-viewer__btn {
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  background: var(--background-subtle);
+  color: var(--color);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.diagram-viewer__btn:hover {
+  background: var(--background-hover);
+}
+
+.diagram-viewer__btn:focus-visible,
+.diagram-viewer__stage:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.diagram-viewer__stage {
+  height: var(--diagram-height);
+  overflow: hidden;
+  cursor: grab;
+}
+
+.diagram-viewer__stage:active {
+  cursor: grabbing;
+}
+
+.diagram-viewer__error {
+  padding: 1rem;
+  color: var(--alert-caution);
+  white-space: pre-wrap;
+}
+
+.diagram-viewer:fullscreen {
+  margin: 0;
   border: 0;
-  padding: var(--padding) 0;
+  border-radius: 0;
+}
+
+.diagram-viewer:fullscreen .diagram-viewer__stage {
+  height: 100vh;
+}
+
+/* Archify diagram embed (layouts/_shortcodes/archify.html). */
+.archify-embed {
+  margin: 1.5rem 0;
+}
+
+.archify-embed .archify-frame {
+  display: block;
+  width: 100%;
+  min-height: 600px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }

@@ -1,6 +1,12 @@
-{{- /*
-  Renders ```mermaid code blocks as diagrams. The page loads Mermaid only when
-  it has one (see _partials/docs/mermaid.html).
-*/ -}}
-<pre class="mermaid">{{ .Inner | htmlEscape | safeHTML }}</pre>
+{{- /* Renders a ```mermaid block as an interactive diagram viewer (zoom, pan,
+       fullscreen). Optional fence attributes: title="..." and height="480px".
+       The Mermaid source travels in data-mermaid and is rendered in the browser
+       by assets/js/mermaid/diagram-viewer.js; the <noscript> block keeps the
+       source readable without JavaScript. */ -}}
+{{- $id := printf "diagram-%d" .Ordinal -}}
+{{- $title := .Attributes.title | default (printf "Diagram %d" (add .Ordinal 1)) -}}
+{{- $height := .Attributes.height | default "" -}}
+<figure class="diagram-viewer" data-diagram-id="{{ $id }}" data-diagram-title="{{ $title }}" data-diagram-height="{{ $height }}" data-mermaid="{{ .Inner }}">
+    <noscript><pre>{{ .Inner }}</pre></noscript>
+</figure>
 {{- .Page.Store.Set "hasMermaid" true -}}
