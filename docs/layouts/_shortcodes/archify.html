@@ -1,0 +1,81 @@
+{{- /*
+  Embeds an Archify diagram built by docs/diagrams/build-all.py (served from
+  static/diagrams/<name>/) in an iframe that follows the docs dark/light
+  theme, with a link to open it full screen.
+
+  Params:
+    name   (required) Diagram directory name, e.g. "dual-trust-end-to-end".
+    title  (required) Accessible title for the iframe.
+    height (optional) CSS height of the frame. Default: 85vh.
+    link   (optional) Text of the full-screen link. Default: "Open full screen".
+
+  Why an iframe and not inline markup: an Archify page is a whole document with
+  global html/body/:root CSS and its own scripts, so inlining it would restyle
+  and rewire the docs page around it. The frame starts in the site theme
+  (?theme=) and the script below posts theme changes to it; the page side of
+  that handshake is docs/diagrams/theme-sync.js. Both ends check the origin.
+
+  Adapted for E25DX, which marks the theme with <html data-color="light|dark">.
+
+  The URLs are relative to the calling page, so they resolve under any Pages
+  base path. Keyboard handlers inside the page only see keys once the iframe
+  has focus, so tell readers to click the diagram first when it is stepped
+  through with the keyboard.
+*/ -}}
+{{- $name := .Get "name" -}}
+{{- $title := .Get "title" -}}
+{{- $height := .Get "height" | default "85vh" -}}
+{{- $link := .Get "link" | default "Open full screen" -}}
+{{- if not $name -}}{{- errorf "archify: missing required \"name\" param in %s" .Position -}}{{- end -}}
+{{- if not $title -}}{{- errorf "archify: missing required \"title\" param in %s" .Position -}}{{- end -}}
+{{- if not (fileExists (printf "static/diagrams/%s/index.html" $name)) -}}
+  {{- errorf "archify: no built diagram %q in %s (run task docs:diagrams)" $name .Position -}}
+{{- end -}}
+{{- $depth := len (split (strings.TrimSuffix "/" (strings.TrimPrefix site.Home.RelPermalink .Page.RelPermalink)) "/") -}}
+{{- $src := printf "%sdiagrams/%s/" (strings.Repeat $depth "../") $name -}}
+<div class="archify-embed">
+  <p><a class="archify-fullscreen" href="{{ $src }}" target="_blank" rel="noopener">{{ $link }} &#8599;</a></p>
+  <iframe class="archify-frame" data-src="{{ $src }}" title="{{ $title }}" loading="lazy"
+    style="height: {{ $height | safeCSS }};"></iframe>
+  <noscript><p>The interactive diagram needs JavaScript. <a href="{{ $src }}">Open the diagram on its own page</a>, where it works without the docs site.</p></noscript>
+</div>
+{{- if not (.Page.Scratch.Get "archify-theme-script") -}}
+{{- .Page.Scratch.Set "archify-theme-script" true -}}
+<script>
+(function () {
+  var root = document.documentElement;
+  var target = window.location.origin === 'null' ? '*' : window.location.origin;
+  function theme() { return root.getAttribute('data-color') === 'dark' ? 'dark' : 'light'; }
+  function themed(base) {
+    var url = new URL(base, window.location.href);
+    url.searchParams.set('theme', theme());
+    return url.href;
+  }
+  function post(frame) {
+    if (frame.contentWindow) frame.contentWindow.postMessage({ type: 'archify-theme', theme: theme() }, target);
+  }
+  function eachEmbed(fn) {
+    document.querySelectorAll('.archify-embed').forEach(function (embed) {
+      fn(embed.querySelector('.archify-frame'), embed.querySelector('.archify-fullscreen'));
+    });
+  }
+  function init() {
+    eachEmbed(function (frame, link) {
+      var base = frame.getAttribute('data-src');
+      frame.addEventListener('load', function () { post(frame); });
+      link.href = themed(base);
+      frame.src = themed(base);
+    });
+    new MutationObserver(function () {
+      eachEmbed(function (frame, link) {
+        link.href = themed(frame.getAttribute('data-src'));
+        post(frame);
+      });
+    }).observe(root, { attributes: true, attributeFilter: ['data-color'] });
+  }
+  // The script sits after the first embed; later embeds are not parsed yet.
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+{{- end -}}

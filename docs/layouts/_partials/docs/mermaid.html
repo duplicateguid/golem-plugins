@@ -1,21 +1,15 @@
 {{- /*
-  Loads Mermaid (pinned, with subresource integrity) on pages that have a
-  mermaid code block, and re-renders the diagrams when the colour theme changes.
+  Loads the self-hosted Mermaid bundle (with the ELK layout), svg-pan-zoom and
+  the diagram viewer on pages that have a ```mermaid block. Nothing comes from
+  a CDN: the files are Hugo assets under assets/js/mermaid/ (see its README).
 */ -}}
 {{- if .Store.Get "hasMermaid" -}}
-<script src="https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js" integrity="sha384-TxQHtmX41zT7+Usuq2Lc2q3Scx8O5jnvSSzQp9Gc4i6ikEsihcZ8gi3eLehP3b5F" crossorigin="anonymous"></script>
-<script>
-  (() => {
-    const blocks = [...document.querySelectorAll('pre.mermaid')];
-    blocks.forEach(el => { el.dataset.source = el.textContent; });
-    const render = () => {
-      const dark = document.documentElement.getAttribute('data-color') === 'dark';
-      mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default' });
-      blocks.forEach(el => { el.removeAttribute('data-processed'); el.textContent = el.dataset.source; });
-      mermaid.run({ nodes: blocks });
-    };
-    render();
-    new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-color'] });
-  })();
-</script>
+  {{- range slice "mermaid-elk.min.js" "svg-pan-zoom.min.js" "diagram-viewer.js" -}}
+    {{- with resources.Get (printf "js/mermaid/%s" .) -}}
+      {{- $js := . | fingerprint "sha384" }}
+<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}"></script>
+    {{- else -}}
+      {{- errorf "a page has a mermaid block but assets/js/mermaid/%s is missing; copy assets/js/mermaid/ from a site that has it (see docs/README.md)" . -}}
+    {{- end -}}
+  {{- end -}}
 {{- end -}}

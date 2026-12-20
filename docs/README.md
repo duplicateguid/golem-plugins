@@ -55,7 +55,8 @@ pages. These files in `layouts/` shadow the theme's copies with those fixes:
 | `_partials/docs/sidebar-items.html` | New: flattens `sidebar.yml` into links; fails the build on an unknown `page` |
 | `_partials/main-content/nav.html`, `_partials/components/theme-dropdown.html` | `hugo.Data` |
 | `_markup/render-link.html` | Resolves links to `.md` files to page URLs and fails on broken ones; external links open in a new tab, as in the theme |
-| `_markup/render-codeblock-mermaid.html`, `_partials/docs/mermaid.html` | New: render ```` ```mermaid ```` blocks as diagrams; Mermaid (pinned, with an integrity hash) is loaded from jsDelivr only on pages that have one |
+| `_markup/render-codeblock-mermaid.html`, `_partials/docs/mermaid.html` | New: render ```` ```mermaid ```` blocks in a zoom, pan and fullscreen viewer. Mermaid 13 with the ELK layout is self-hosted from `assets/js/mermaid/` (see its README) and loaded only on pages with a diagram; a site without that folder fails the build if a page uses Mermaid |
+| `_shortcodes/archify.html` | New: embeds an Archify diagram built into `static/diagrams/<name>/` (see `diagrams/README.md`, in repositories that have Archify diagrams) |
 | `_partials/sections/bento.html`, `bento-card-body.html` | A home page bento card with a `link` is a link |
 | `_markup/render-image.html` | New: resolves an image to a page resource or an asset (`assets/`, or a folder mounted there in `hugo.toml`) and fails on a missing one |
 
