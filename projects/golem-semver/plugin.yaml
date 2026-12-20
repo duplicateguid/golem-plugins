@@ -15,6 +15,7 @@ longDescription: |
 author: golem-team
 homepage: https://github.com/duplicateguid/golem-plugins
 golemMajor: 1
+describe: true
 examples:
     - "gol semver repo-version"
     - "gol semver repo-version --json"

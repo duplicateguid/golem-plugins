@@ -11,6 +11,7 @@
 package main
 
 import (
+	_ "embed"
 	"errors"
 	"fmt"
 	"os"
@@ -21,13 +22,24 @@ import (
 // execute is a seam so tests can substitute the command tree runner.
 var execute = cmd.Execute
 
+// manifestYAML is the plugin's plugin.yaml, which the describe call reports the
+// name and version from. It can only be embedded here, beside the file.
+//
+//go:embed plugin.yaml
+var manifestYAML []byte
+
 func main() {
-	os.Exit(run())
+	os.Exit(run(os.Args[1:]))
 }
 
-// run executes the command tree and maps any failure to a stable exit code.
-// fang renders the error itself, so run only translates it to an exit code.
-func run() int {
+// run answers the describe call when args is exactly it, before any command
+// parsing; otherwise it executes the command tree and maps any failure to a
+// stable exit code. fang renders the error itself, so run only translates it
+// to an exit code.
+func run(args []string) int {
+	if code, ok := cmd.Describe(args, manifestYAML, os.Stdout, os.Stderr); ok {
+		return code
+	}
 	err := execute()
 	if err == nil {
 		return cmd.ExitOK

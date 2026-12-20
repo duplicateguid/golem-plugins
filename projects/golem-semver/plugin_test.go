@@ -28,6 +28,7 @@ type pluginManifest struct {
 	Command          string            `yaml:"command"`
 	Homepage         string            `yaml:"homepage"`
 	GolemMajor       int               `yaml:"golemMajor"`
+	Describe         bool              `yaml:"describe"`
 	Examples         []string          `yaml:"examples"`
 	Hooks            map[string]string `yaml:"hooks"`
 	Subcommands      []struct {
@@ -72,6 +73,9 @@ func TestPluginManifestIdentity(t *testing.T) {
 	}
 	if m.ShortDescription == "" {
 		t.Error("shortDescription is empty")
+	}
+	if !m.Describe {
+		t.Error("describe is not true: gol would never ask the plugin to describe itself")
 	}
 }
 
