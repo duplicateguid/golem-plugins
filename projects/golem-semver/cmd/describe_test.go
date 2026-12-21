@@ -40,7 +40,7 @@ func checkPrintable(t *testing.T, what, s string, allowEmpty bool) {
 	if s == "" && !allowEmpty {
 		t.Errorf("%s is empty", what)
 	}
-	if len([]rune(s)) > describeMaxText || sanitizeLine(s, describeMaxText) != s {
+	if len([]rune(s)) > describeMaxText || sanitizeLine(s) != s {
 		t.Errorf("%s is not one short printable line: %q", what, s)
 	}
 }
@@ -100,7 +100,7 @@ func TestDescribeDocument(t *testing.T) {
 		t.Errorf("header = %q %q %q, want %q %q %q", doc.Protocol, doc.Name, doc.Version, describeProtocol, want.Name, want.Version)
 	}
 	checkCommands(t, doc.Commands, 1)
-	var got []string
+	got := make([]string, 0, len(doc.Commands))
 	for _, c := range doc.Commands {
 		got = append(got, c.Name)
 	}
@@ -220,7 +220,7 @@ func TestSanitizeLine(t *testing.T) {
 		{"empty", "", ""},
 	}
 	for _, tc := range cases {
-		if got := sanitizeLine(tc.in, describeMaxText); got != tc.want {
+		if got := sanitizeLine(tc.in); got != tc.want {
 			t.Errorf("%s: sanitizeLine = %q, want %q", tc.name, got, tc.want)
 		}
 	}
