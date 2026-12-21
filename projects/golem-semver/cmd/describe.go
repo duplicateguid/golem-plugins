@@ -162,7 +162,7 @@ func describeChildren(parent *cobra.Command, level int) []describeCommand {
 }
 
 func describeOne(c *cobra.Command, level int) describeCommand {
-	desc := sanitizeLine(c.Short, describeMaxText)
+	desc := sanitizeLine(c.Short)
 	if desc == "" {
 		desc = c.Name()
 	}
@@ -219,8 +219,8 @@ func describeFlags(set *pflag.FlagSet) []describeFlag {
 			Name:        f.Name,
 			Shorthand:   shorthandOf(f, shorts),
 			Type:        flagType(f.Value.Type()),
-			Description: sanitizeLine(f.Usage, describeMaxText),
-			Default:     sanitizeLine(f.DefValue, describeMaxText),
+			Description: sanitizeLine(f.Usage),
+			Default:     sanitizeLine(f.DefValue),
 		})
 	})
 	return out
@@ -252,9 +252,9 @@ func flagType(t string) string {
 	return typeString
 }
 
-// sanitizeLine makes s one printable line of at most limit characters:
-// control and other unprintable characters become spaces.
-func sanitizeLine(s string, limit int) string {
+// sanitizeLine makes s one printable line of at most describeMaxText
+// characters: control and other unprintable characters become spaces.
+func sanitizeLine(s string) string {
 	s = strings.Map(func(r rune) rune {
 		if r == utf8.RuneError || !unicode.IsPrint(r) {
 			return ' '
@@ -262,8 +262,8 @@ func sanitizeLine(s string, limit int) string {
 		return r
 	}, s)
 	s = strings.TrimSpace(s)
-	if utf8.RuneCountInString(s) > limit {
-		s = strings.TrimSpace(string([]rune(s)[:limit]))
+	if utf8.RuneCountInString(s) > describeMaxText {
+		s = strings.TrimSpace(string([]rune(s)[:describeMaxText]))
 	}
 	return s
 }
