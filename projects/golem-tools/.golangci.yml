@@ -40,7 +40,8 @@ linters:
           - errcheck
           - gocyclo
         path: _test\.go
-      # The manifest directory's Go files are kept identical to their source.
+      # The manifest directory's Go files are kept identical to the golem
+      # repository's copy, which they came from.
       - linters:
           - prealloc
         path: manifest/manifest_test\.go
