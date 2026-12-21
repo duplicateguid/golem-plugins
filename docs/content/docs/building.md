@@ -11,12 +11,13 @@ task build               # plain go build, into projects/golem-<name>/bin/
 gol build plugin semver  # packaged plugin, into artifacts/projects/golem-semver/
 ```
 
-`task` (or `task build-projects`) runs the second. It needs no container image.
-Golem's preflight warns if a tool it resolves versions with is missing; this
-build reads `version.yaml` itself and does not use it.
+`task` (or `task build-projects`) runs the second for every plugin. It needs no
+container image. Golem's preflight warns if a tool it resolves versions with is
+missing; these builds do not use it.
 
 Neither goes through `gol build go`: Golem needs `semver` to compute versions, so
-building it that way would be circular.
+building `semver` that way would be circular, and the other plugins build the
+same way.
 
 ## Development
 
