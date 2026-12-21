@@ -31,7 +31,13 @@ var (
 
 // TestMain removes the compiled e2e binary once every test has run.
 func TestMain(m *testing.M) {
+	cleanup, err := isolateProcessGitEnv()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "cmd tests:", err)
+		os.Exit(2)
+	}
 	code := m.Run()
+	cleanup()
 	if e2eBinaryDir != "" {
 		_ = os.RemoveAll(e2eBinaryDir)
 	}

@@ -46,7 +46,7 @@ func TestInstallMergeDriverLocal(t *testing.T) {
 	dir := t.TempDir()
 	initGitRepo(t, dir)
 	chdir(t, dir)
-	t.Setenv("HOME", t.TempDir()) // isolate global config from the real user
+	isolateGitGlobal(t, t.TempDir()) // isolate global config from the real user
 
 	c, out, _ := newTestCmd()
 	// Route through the dispatcher to also cover the install branch.
@@ -101,7 +101,7 @@ func TestInstallMergeDriverPreservesExistingAttributes(t *testing.T) {
 	dir := t.TempDir()
 	initGitRepo(t, dir)
 	chdir(t, dir)
-	t.Setenv("HOME", t.TempDir())
+	isolateGitGlobal(t, t.TempDir())
 
 	attrs := filepath.Join(dir, ".git", "info", "attributes")
 	if err := os.MkdirAll(filepath.Dir(attrs), 0o755); err != nil {
@@ -137,7 +137,7 @@ func TestInstallMergeDriverFromSubdirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 	chdir(t, sub)
-	t.Setenv("HOME", t.TempDir())
+	isolateGitGlobal(t, t.TempDir())
 
 	c, _, _ := newTestCmd()
 	if err := installMergeDriver(c, false); err != nil {
@@ -163,7 +163,7 @@ func TestInstallMergeDriverFromLinkedWorktree(t *testing.T) {
 	linked := filepath.Join(t.TempDir(), "wt")
 	runGit(t, main, "worktree", "add", "-b", "feature", linked)
 	chdir(t, linked)
-	t.Setenv("HOME", t.TempDir())
+	isolateGitGlobal(t, t.TempDir())
 
 	c, _, _ := newTestCmd()
 	if err := installMergeDriver(c, false); err != nil {
@@ -184,7 +184,7 @@ func TestInstallMergeDriverFromLinkedWorktree(t *testing.T) {
 
 func TestInstallMergeDriverGlobal(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	isolateGitGlobal(t, home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	// cwd is a real repo so we can prove --global never touches a repo file.
 	repo := t.TempDir()
@@ -228,7 +228,7 @@ func TestInstallMergeDriverConfigError(t *testing.T) {
 
 func TestInstallMergeDriverAttributesWriteError(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	isolateGitGlobal(t, home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "cfg"))
 	chdir(t, t.TempDir())
 	// The attributes MkdirAll fails, but the global config writes (which shell
@@ -246,7 +246,7 @@ func TestInstallMergeDriverAttributesWriteError(t *testing.T) {
 
 func TestAttributesFileHonorsCoreAttributesFile(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	isolateGitGlobal(t, home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	runGit(t, home, gitConfigSubcommand, "--global", "core.attributesFile", "~/custom/attrs")
 
@@ -261,7 +261,7 @@ func TestAttributesFileHonorsCoreAttributesFile(t *testing.T) {
 
 func TestAttributesFileGlobalDefaultsToConfigDir(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	isolateGitGlobal(t, home)
 	t.Setenv("XDG_CONFIG_HOME", "")
 
 	got, err := attributesFile(true)
@@ -275,7 +275,7 @@ func TestAttributesFileGlobalDefaultsToConfigDir(t *testing.T) {
 
 func TestExpandHome(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	isolateGitGlobal(t, home)
 	cases := map[string]string{
 		"~":         home,
 		"~/x":       filepath.Join(home, "x"),
@@ -348,7 +348,7 @@ func TestEnsureAttributeLineWriteError(t *testing.T) {
 
 func TestGitConfigGetSetAndMissing(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	isolateGitGlobal(t, home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 
 	if v, err := gitConfigGet("no.such.key"); err != nil || v != "" {
