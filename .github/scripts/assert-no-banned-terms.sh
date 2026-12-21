@@ -19,8 +19,9 @@ set -euo pipefail
 
 # ─── The table ──────────────────────────────────────────────────
 # Case-insensitive extended regular expressions. Each is written as two adjacent
-# strings so that this file does not match itself. No file is exempt: a false
-# positive is fixed by changing the text that matched.
+# strings so that this file does not match itself. A false positive is fixed by
+# changing the text that matched; the only exemptions are the vendored files
+# listed in VENDORED_FILES.
 readonly BANNED_TERMS=(
   "j""si"
   "4si""ght"
@@ -43,6 +44,13 @@ readonly BANNED_TERMS=(
 # Files whose hash columns are random text. Only their other columns (module and
 # package names, versions, paths) are matched.
 readonly CHECKSUM_GLOBS=("**/go.sum" "**/*.lock" "**/package-lock.json" "**/*-lock.yaml" "**/*.lock.yml")
+# Third-party files vendored verbatim, whose minified text matches a term by
+# accident. Each is one exact path, never a glob, and only its content is
+# skipped: its name is still checked.
+readonly VENDORED_FILES=(
+  "docs/assets/js/mermaid/mermaid-elk.min.js"
+)
+
 readonly HASH_PATTERN='(h1:|sha(1|256|384|512)[:-])[A-Za-z0-9+/=]+'
 
 readonly EXIT_FOUND=1
@@ -110,13 +118,16 @@ is_checksum_file() {
 }
 
 # check_contents <target> <label> matches the content of every file except
-# checksum files.
+# checksum files and the vendored files.
 check_contents() {
-  local target="$1" label="$2" glob status=0 matches
+  local target="$1" label="$2" glob path status=0 matches
   local args=(grep -a -n -o -i -E -e "$PATTERN")
   local excludes=()
   for glob in "${CHECKSUM_GLOBS[@]}"; do
     excludes+=(":(exclude,glob)$glob")
+  done
+  for path in "${VENDORED_FILES[@]}"; do
+    excludes+=(":(exclude,literal)$path")
   done
   case "$target" in
     "$MODE_WORKTREE") args+=(--untracked --exclude-standard) ;;
