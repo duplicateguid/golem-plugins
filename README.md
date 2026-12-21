@@ -5,7 +5,10 @@ version and releases.
 
 | Plugin | What it does | Guide |
 | --- | --- | --- |
+| `cluster` (`gol cluster`) | Manage clusters and switch the kubectl context between them | [golem-cluster](projects/golem-cluster/README.md) |
+| `report` (`gol report`) | File bug reports, feature requests and questions with environment diagnostics | [golem-report](projects/golem-report/README.md) |
 | `semver` (`gol semver`) | Deterministic versioning from `version.yaml`, merge conflicts and release resolution | [golem-semver](projects/golem-semver/README.md) |
+| `tools` (`gol tools`) | Install the external tools Golem works with, at the pinned versions | [golem-tools](projects/golem-tools/README.md) |
 
 Domain vocabulary and design decisions of `semver` are in
 [CONTEXT.md](CONTEXT.md).
@@ -45,8 +48,10 @@ gol plugin install "$PWD/projects/golem-semver"   # add --force to reinstall
 gol semver version
 ```
 
-The module path `udit.ca/golem-semver` does not resolve with `go get` or
-`go install`; build from source.
+The other plugins install the same way, from `projects/golem-<name>`. The module
+paths (`udit.ca/golem-semver`, and
+`github.com/duplicateguid/golem/projects/golem-<name>` for the others) do not
+resolve to this repository with `go get` or `go install`; build from source.
 
 ## Build
 
@@ -57,12 +62,13 @@ task build               # plain go build, into projects/golem-<name>/bin/
 gol build plugin semver  # packaged plugin, into artifacts/projects/golem-semver/
 ```
 
-`task` (or `task build-projects`) runs the second. It needs no container image.
-Golem's preflight warns if a tool it resolves versions with is missing; this
-build reads `version.yaml` itself and does not use it.
+`task` (or `task build-projects`) runs the second for every plugin. It needs no
+container image. Golem's preflight warns if a tool it resolves versions with is
+missing; these builds do not use it.
 
 Neither goes through `gol build go`: Golem needs `semver` to compute versions, so
-building it that way would be circular.
+building `semver` that way would be circular, and the other plugins build the
+same way.
 
 ## Development
 

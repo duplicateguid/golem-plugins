@@ -1,7 +1,19 @@
 apiVersion: golem.udit.ca/v1
 kind: PluginRepo
 plugins:
+  - name: cluster
+    path: projects/golem-cluster
+    tagPattern: "projects/golem-{name}/v{version}"
+    shortDescription: "Manage clusters and switch the kubectl context between them"
+  - name: report
+    path: projects/golem-report
+    tagPattern: "projects/golem-{name}/v{version}"
+    shortDescription: "File bug reports, feature requests, and questions with environment diagnostics"
   - name: semver
     path: projects/golem-semver
     tagPattern: "projects/golem-{name}/v{version}"
     shortDescription: "Deterministic versioning: version.yaml, merge conflicts and release resolution"
+  - name: tools
+    path: projects/golem-tools
+    tagPattern: "projects/golem-{name}/v{version}"
+    shortDescription: "Install the external tools Golem works with, at the pinned versions"

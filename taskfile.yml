@@ -6,7 +6,7 @@ version: "3"
 
 vars:
   # Every plugin of this repository, by the name its include has below.
-  PLUGINS: semver
+  PLUGINS: cluster report semver tools
   SELECTED: "{{.PLUGIN | default .PLUGINS}}"
   # Required by golem for build control (drop-in CLI args).
   SKIP_VALIDATION_ARG: '{{.SKIP_VALIDATION_ARG | default ""}}'
@@ -14,6 +14,15 @@ vars:
   VERBOSE_ARG: '{{.VERBOSE_ARG | default ""}}'
 
 includes:
+  cluster:
+    taskfile: projects/golem-cluster/Taskfile.yml
+    internal: true
+  report:
+    taskfile: projects/golem-report/Taskfile.yml
+    internal: true
+  tools:
+    taskfile: projects/golem-tools/Taskfile.yml
+    internal: true
   semver:
     taskfile: projects/golem-semver/Taskfile.yml
     internal: true
@@ -40,21 +49,50 @@ tasks:
       - for: { var: SELECTED }
         cmd: bash .github/scripts/package-plugin.sh {{.ITEM}}
 
+  build-golem-cluster:
+    desc: Build and package the cluster plugin with gol (needs gol 1.x)
+    cmds:
+      - task: build-with-gol
+        vars: {NAME: cluster}
+
+  build-golem-report:
+    desc: Build and package the report plugin with gol (needs gol 1.x)
+    cmds:
+      - task: build-with-gol
+        vars: {NAME: report}
+
   build-golem-semver:
+    desc: Build and package the semver plugin with gol (needs gol 1.x)
+    cmds:
+      - task: build-with-gol
+        vars: {NAME: semver}
+
+  build-golem-tools:
+    desc: Build and package the tools plugin with gol (needs gol 1.x)
+    cmds:
+      - task: build-with-gol
+        vars: {NAME: tools}
+
+  build-with-gol:
     # Hand-written: the generated task runs `gol build go`, which would not
     # package the plugin, and needs a computed version before one can exist.
-    desc: Build and package the semver plugin with gol (needs gol 1.x)
+    internal: true
+    requires:
+      vars: [NAME]
     cmds:
       - task: clean-project
         vars:
-          PROJECT_NAME: golem-semver
-      - cmd: gol build plugin semver {{.SKIP_VALIDATION_ARG}} {{.VERBOSE_ARG}}
+          PROJECT_NAME: golem-{{.NAME}}
+      - cmd: gol build plugin {{.NAME}} {{.SKIP_VALIDATION_ARG}} {{.VERBOSE_ARG}}
 
   build-projects:
     # golem:generated build-projects 1 sha256:28daee4795ae@1.0.0
     desc: Build all projects
     deps:
+      - build-golem-cluster
+      - build-golem-report
       - build-golem-semver
+      - build-golem-tools
     # golem:generated-end build-projects
 
   clean-project:
