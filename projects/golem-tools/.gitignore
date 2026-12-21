@@ -1,0 +1,4 @@
+bin/
+artifacts/
+golem-tools
+golem-plugin-*.tar.gz
