@@ -31,8 +31,7 @@ for one with `PLUGIN=<name>`.
 | `task lint` | golangci-lint |
 | `task fmt` / `task fmt:check` | apply or verify gofmt and goimports |
 | `task package` | plugin release assets, into `artifacts/release/` |
-| `task guard` | check for retired names |
-| `task check` | `fmt:check`, `lint`, `cover`, `guard` |
+| `task check` | `fmt:check`, `lint`, `cover` |
 
 CI runs `test`, `lint` and a linux/amd64 `package` for each plugin whose
 directory changed, and for all of them when another file changed.

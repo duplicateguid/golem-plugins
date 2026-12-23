@@ -28,7 +28,7 @@ This is a Golem workspace with one project per plugin.
 taskfile.yml                  workspace tasks
 golem-plugins.yaml            the plugins listed for gol, and their tag pattern
 .github/workflows/            per-plugin CI and releases
-.github/scripts/              plugin packaging, retired-name guard
+.github/scripts/              plugin packaging
 projects/golem-<name>/        one plugin and its Go module
   plugin.yaml                 plugin manifest
   Taskfile.yml                build (the plugin's install hook), test, lint
@@ -83,8 +83,7 @@ for one with `PLUGIN=<name>`.
 | `task lint` | golangci-lint |
 | `task fmt` / `task fmt:check` | apply or verify gofmt and goimports |
 | `task package` | plugin release assets, into `artifacts/release/` |
-| `task guard` | check for retired names |
-| `task check` | `fmt:check`, `lint`, `cover`, `guard` |
+| `task check` | `fmt:check`, `lint`, `cover` |
 
 CI runs `test`, `lint` and a linux/amd64 `package` for each plugin whose
 directory changed, and for all of them when another file changed.
