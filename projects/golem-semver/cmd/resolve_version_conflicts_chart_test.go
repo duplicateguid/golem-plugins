@@ -130,14 +130,12 @@ func TestModeRejectedWithInstall(t *testing.T) {
 
 func TestIsChartPath(t *testing.T) {
 	cases := map[string]bool{
-		"helm-charts/mytool-crds/Chart.yaml": true,
-		"helm-charts/foo/Chart.yaml":         true,
-		"helm-charts/a/b/Chart.yaml":         true, // git passes %P with '*' matching slashes
-		"version.yaml":                       false,
-		"helm-charts/foo/values.yaml":        false,
-		"Chart.yaml":                         false,
-		"deep/helm-charts/foo/Chart.yaml":    false,
-		"charts/foo/Chart.yaml":              false, // the directory name before golem 1.2
+		"helm-charts/foo/Chart.yaml":   true,
+		"deploy/charts/foo/Chart.yaml": true, // a directory named in .golem.yaml
+		"version.yaml":                 false,
+		"helm-charts/foo/values.yaml":  false,
+		"helm-charts/foo/MyChart.yaml": false,
+		"":                             false,
 	}
 	for path, want := range cases {
 		if got := isChartPath(path); got != want {
@@ -179,7 +177,7 @@ func TestInstallRegistersChartAttribute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{mergeDriverVersionAttribute, mergeDriverChartAttribute} {
+	for _, want := range mergeDriverAttributes(defaultChartDir) {
 		if !strings.Contains(string(data), want) {
 			t.Errorf(".git/info/attributes missing %q:\n%s", want, data)
 		}

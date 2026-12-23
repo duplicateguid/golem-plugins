@@ -82,6 +82,11 @@ version.yaml merge=golem-semver-version
 helm-charts/*/Chart.yaml merge=golem-semver-version
 ```
 
+A repository that keeps its charts elsewhere names the directory in
+`.golem.yaml` (`dirs.helm-charts`), and a local install registers that directory
+instead. Run `--install` again if it changes. A `--global` install always uses
+`helm-charts`, so run a local one too in such a repository.
+
 The driver names, by absolute path, the binary that ran `--install`, so it needs
 neither `gol` nor the binary on `PATH`. **Run `--install` again if the binary
 moves** (for example after changing Golem's config directory). The script first

@@ -122,13 +122,19 @@ func e2eInitConflictRepoWith(t *testing.T, bin, relPath, ancestor, master, featu
 	e2eWriteInto(t, dir, relPath, master)
 	e2eGit(t, dir, false, "commit", "-qam", "master")
 
+	e2eInstall(t, bin, dir)
+	return dir
+}
+
+// e2eInstall runs the real `--install` of the binary at bin in dir.
+func e2eInstall(t *testing.T, bin, dir string) {
+	t.Helper()
 	install := exec.Command(bin, "resolve", "version-conflicts", "--install")
 	install.Dir = dir
 	install.Env = e2eGitEnv()
 	if out, err := install.CombinedOutput(); err != nil {
 		t.Fatalf("golem-semver --install failed: %v\n%s", err, out)
 	}
-	return dir
 }
 
 // e2eInitConflictRepo is e2eInitConflictRepoWith the shared compiled binary.
@@ -235,6 +241,21 @@ func TestE2EDriverAutoResolvesPureChartRebase(t *testing.T) {
 		t.Fatalf("conflict markers remain in %s", rel)
 	}
 	if got := e2eReadFile(t, path); got != e2eChartResolved {
+		t.Errorf("resolved %s = %q, want %q", rel, got, e2eChartResolved)
+	}
+}
+
+// TestE2EDriverFollowsGolemLayout asserts that a chart in the directory named by
+// the repository's .golem.yaml auto-resolves during a real rebase.
+func TestE2EDriverFollowsGolemLayout(t *testing.T) {
+	rel := "deploy/charts/foo/Chart.yaml"
+	dir := e2eInitConflictRepo(t, rel, e2eChartAncestor, e2eChartMasterPure, e2eChartFeaturePure)
+	e2eWriteInto(t, dir, golemLayoutFile, "dirs:\n  helm-charts: deploy/charts\n")
+	e2eInstall(t, e2eBinary(t), dir)
+	if code := e2eRebaseFeature(t, dir); code != 0 {
+		t.Fatalf("rebase exit = %d, want 0 (auto-resolved)", code)
+	}
+	if got := e2eReadFile(t, filepath.Join(dir, rel)); got != e2eChartResolved {
 		t.Errorf("resolved %s = %q, want %q", rel, got, e2eChartResolved)
 	}
 }
