@@ -92,7 +92,7 @@ Actions sets, name the repository.
 | File in `--dir` | What it is |
 | --- | --- |
 | `runs.jsonl` | The latest 2000 runs, in the format of [the files](#the-files) with `source` `ci` and the extra fields `id`, `attempt` and `trigger` (`main` or `pr`). The steps of a run are its jobs. |
-| `stats.svg` | The card: the last 30 days, the latest 40 runs, and the jobs that are slowest and fail most. It follows the light or dark mode of the viewer. |
+| `stats.svg` | The card, with Golem's logo in the corner: the last 30 days, the latest 40 runs, and the jobs that are slowest and fail most. It follows the light or dark mode of the viewer. |
 
 ### Exit codes
 

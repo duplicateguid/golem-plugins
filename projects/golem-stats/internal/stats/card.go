@@ -84,6 +84,7 @@ func Card(runs []Run, now time.Time) string {
 	values := cardStats(recent, s)
 
 	var body card
+	body.logo()
 	body.header(repo)
 	body.stats(values)
 	body.builds(OfCommand(runs, ciCommand))
@@ -263,6 +264,9 @@ func cardColors(pick func(palette.Role) string) string {
 	var b strings.Builder
 	for _, c := range cardRoles {
 		_, _ = fmt.Fprintf(&b, ".%s{fill:%s}", c.class, pick(c.role))
+	}
+	for _, p := range logoParts {
+		_, _ = fmt.Fprintf(&b, ".%s{fill:%s}", p.class, pick(p.role))
 	}
 	_, _ = fmt.Fprintf(&b, ".edge{stroke:%s}", pick(palette.Tint))
 	return b.String()

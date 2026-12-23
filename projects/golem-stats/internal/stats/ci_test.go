@@ -180,6 +180,14 @@ func TestCard(t *testing.T) {
 			if got := strings.Count(card, "<circle"); got != tt.failed {
 				t.Errorf("%d failed bars, want %d", got, tt.failed)
 			}
+			for _, part := range logoParts {
+				if got := strings.Count(card, `<path class="`+part.class+`"`); got != len(part.paths) {
+					t.Errorf("%d %s parts of the logo, want %d", got, part.class, len(part.paths))
+				}
+				if got := strings.Count(card, "."+part.class+"{fill:"); got != 2 {
+					t.Errorf("%d colours for %s, want one for light and one for dark", got, part.class)
+				}
+			}
 			for dec := xml.NewDecoder(strings.NewReader(card)); ; {
 				if _, err := dec.Token(); errors.Is(err, io.EOF) {
 					break
