@@ -1,6 +1,6 @@
 apiVersion: golem.udit.ca/v2
 name: stats
-version: 1.1.0
+version: 1.2.0
 shortDescription: "Show how long builds take and how often they pass"
 longDescription: |
     Shows how long the builds, deploys and tests of a repository take, how often
