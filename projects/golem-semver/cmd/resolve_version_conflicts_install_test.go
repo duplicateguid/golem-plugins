@@ -67,7 +67,7 @@ func TestInstallMergeDriverLocal(t *testing.T) {
 		t.Fatalf("reading .git/info/attributes: %v", err)
 	}
 	// Both patterns (version.yaml and helm-charts/*/Chart.yaml) must be registered.
-	for _, want := range mergeDriverAttributes {
+	for _, want := range mergeDriverAttributes(defaultChartDir) {
 		if !strings.Contains(string(data), want) {
 			t.Errorf(".git/info/attributes missing %q; content=%q", want, string(data))
 		}
@@ -88,7 +88,7 @@ func TestInstallMergeDriverLocal(t *testing.T) {
 		t.Fatalf("install (2nd): %v", err)
 	}
 	data2, _ := os.ReadFile(attrs)
-	for _, want := range mergeDriverAttributes {
+	for _, want := range mergeDriverAttributes(defaultChartDir) {
 		if n := strings.Count(string(data2), want); n != 1 {
 			t.Errorf("attribute %q count = %d, want 1", want, n)
 		}
@@ -120,7 +120,7 @@ func TestInstallMergeDriverPreservesExistingAttributes(t *testing.T) {
 	if !strings.Contains(string(data), "*.bin binary") {
 		t.Errorf("install clobbered an unrelated attribute line; content=%q", string(data))
 	}
-	for _, want := range mergeDriverAttributes {
+	for _, want := range mergeDriverAttributes(defaultChartDir) {
 		if !strings.Contains(string(data), want) {
 			t.Errorf("missing %q after append; content=%q", want, string(data))
 		}

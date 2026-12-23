@@ -51,18 +51,22 @@ func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
-// mergeDriverVersionAttribute and mergeDriverChartAttribute are the
-// .gitattributes lines that route version.yaml and first-party chart Chart.yaml
-// files through the golem-semver merge driver.
-const (
-	mergeDriverVersionAttribute = "version.yaml merge=" + mergeDriverName
-	mergeDriverChartAttribute   = "helm-charts/*/Chart.yaml merge=" + mergeDriverName
-)
+// mergeDriverVersionAttribute is the .gitattributes line that routes
+// version.yaml through the golem-semver merge driver.
+const mergeDriverVersionAttribute = "version.yaml merge=" + mergeDriverName
 
-// mergeDriverAttributes are all attribute lines --install registers, so both a
-// repo-root version.yaml and first-party helm-charts/<name>/Chart.yaml conflicts route
+// chartFileName is the base name of the file that describes a Helm chart.
+const chartFileName = "Chart.yaml"
+
+// mergeDriverAttributes returns all attribute lines --install registers, so both
+// version.yaml and first-party <chartDir>/<name>/Chart.yaml conflicts route
 // through the driver.
-var mergeDriverAttributes = []string{mergeDriverVersionAttribute, mergeDriverChartAttribute}
+func mergeDriverAttributes(chartDir string) []string {
+	return []string{
+		mergeDriverVersionAttribute,
+		chartDir + "/*/" + chartFileName + " merge=" + mergeDriverName,
+	}
+}
 
 // Injectable git seams so the merge-driver logic is unit-testable without a
 // live rebase.
@@ -243,11 +247,18 @@ func runVersionConflictsChartResolve(command *cobra.Command, opts *versionConfli
 // golem-semver. The driver command names this binary by absolute path, so
 // --install must be run again if the binary moves. A local install writes the clone-local .git/info/attributes (never a
 // tracked worktree .gitattributes); --global writes the user's global attributes
-// file. It is idempotent.
+// file. It is idempotent. Only a local install follows the repository's
+// golemLayoutFile: a --global one serves every repository.
 func installMergeDriver(command *cobra.Command, global bool) error {
 	exe, err := resolveExecFn()
 	if err != nil {
 		return runtimeErr(fmt.Errorf("resolving the %s executable: %w", progName, err))
+	}
+	chartDir := defaultChartDir
+	if !global {
+		if chartDir, err = repoChartDir(); err != nil {
+			return runtimeErr(err)
+		}
 	}
 	if err := gitConfigSet(global, "merge."+mergeDriverName+".name",
 		progName+" deterministic version.yaml resolver"); err != nil {
@@ -260,7 +271,7 @@ func installMergeDriver(command *cobra.Command, global bool) error {
 	if err != nil {
 		return runtimeErr(err)
 	}
-	for _, attr := range mergeDriverAttributes {
+	for _, attr := range mergeDriverAttributes(chartDir) {
 		if err := ensureAttributeLine(attrs, attr); err != nil {
 			return runtimeErr(err)
 		}
@@ -405,8 +416,8 @@ func newVersionConflictsMergeDriverCmd() *cobra.Command {
 
 // runVersionConflictsMergeDriver implements the merge-driver behaviour for the
 // given base (%O), ours (%A), theirs (%B) file paths and pathname (%P). The
-// pathname selects surgical Chart.yaml resolution for a first-party
-// helm-charts/<name>/Chart.yaml and the wholesale version.yaml resolution otherwise.
+// pathname selects surgical resolution for a Chart.yaml and the wholesale
+// version.yaml resolution otherwise.
 func runVersionConflictsMergeDriver(base, ours, theirs, path string) error {
 	if ours == "" || theirs == "" {
 		return usageErr(errors.New("ours and theirs paths are required"))
@@ -456,11 +467,11 @@ func resolveMergeDriverContent(oursText, theirsText, path string) (string, bool)
 	return content, true
 }
 
-// isChartPath reports whether a %P pathname is a first-party chart's Chart.yaml
-// (helm-charts/<name>/Chart.yaml), mirroring the helm-charts/*/Chart.yaml .gitattributes
-// pattern the installer registers.
-func isChartPath(path string) bool {
-	return strings.HasPrefix(path, "helm-charts/") && strings.HasSuffix(path, "/Chart.yaml")
+// isChartPath reports whether a %P pathname is a chart's Chart.yaml. The
+// attributes already chose which charts reach the driver, so the directory is not
+// checked again: .golem.yaml, which can rename it, may itself be in conflict now.
+func isChartPath(name string) bool {
+	return name == chartFileName || strings.HasSuffix(name, "/"+chartFileName)
 }
 
 // mergeDriverFallback reproduces git's default conflict markers in ours (%A) and
