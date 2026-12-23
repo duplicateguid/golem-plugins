@@ -5,8 +5,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/ident"
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/kube"
+	"udit.ca/golem-cluster/internal/ident"
+	"udit.ca/golem-cluster/internal/kube"
 )
 
 func newDeleteCmd(a *app) *cobra.Command {

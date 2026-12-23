@@ -12,7 +12,7 @@ import (
 
 	"charm.land/fang/v2"
 
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/config"
+	"udit.ca/golem-cluster/internal/config"
 )
 
 const concurrentAdds = 20

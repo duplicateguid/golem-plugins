@@ -5,8 +5,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/config"
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/ident"
+	"udit.ca/golem-cluster/internal/config"
+	"udit.ca/golem-cluster/internal/ident"
 )
 
 func newSwitchCmd(a *app) *cobra.Command {

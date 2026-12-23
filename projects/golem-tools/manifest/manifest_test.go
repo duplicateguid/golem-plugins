@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/semver"
+	"udit.ca/golem-tools/internal/semver"
 )
 
 func TestLoadEmbeddedManifest(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duplicateguid/golem/projects/golem-stats/internal/palette"
+	"udit.ca/golem-stats/internal/palette"
 )
 
 const (

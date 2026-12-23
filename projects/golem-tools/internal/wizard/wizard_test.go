@@ -14,11 +14,11 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/huh/v2"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/install"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/status"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/sys"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/ui"
-	"github.com/duplicateguid/golem/projects/golem-tools/manifest"
+	"udit.ca/golem-tools/internal/install"
+	"udit.ca/golem-tools/internal/status"
+	"udit.ca/golem-tools/internal/sys"
+	"udit.ca/golem-tools/internal/ui"
+	"udit.ca/golem-tools/manifest"
 )
 
 func wizardManifest(t *testing.T) manifest.Manifest {

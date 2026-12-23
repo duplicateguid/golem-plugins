@@ -9,9 +9,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/config"
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/ident"
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/kube"
+	"udit.ca/golem-cluster/internal/config"
+	"udit.ca/golem-cluster/internal/ident"
+	"udit.ca/golem-cluster/internal/kube"
 )
 
 // stateNoActiveCluster is reported in place of an alignment state when neither

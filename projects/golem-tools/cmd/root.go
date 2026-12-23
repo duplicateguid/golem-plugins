@@ -13,10 +13,10 @@ import (
 	"github.com/spf13/cobra"
 	"gopkg.in/yaml.v3"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/install"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/sys"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/ui"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/wizard"
+	"udit.ca/golem-tools/internal/install"
+	"udit.ca/golem-tools/internal/sys"
+	"udit.ca/golem-tools/internal/ui"
+	"udit.ca/golem-tools/internal/wizard"
 )
 
 // pluginVersion is the plugin's version, from its own version.yaml (see

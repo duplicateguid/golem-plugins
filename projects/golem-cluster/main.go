@@ -5,7 +5,7 @@ import (
 	_ "embed"
 	"os"
 
-	"github.com/duplicateguid/golem/projects/golem-cluster/cmd"
+	"udit.ca/golem-cluster/cmd"
 )
 
 // versionYAML is the plugin's own version.yaml, not the repository's.

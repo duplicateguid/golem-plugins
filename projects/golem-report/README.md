@@ -79,5 +79,5 @@ gol plugin install "$PWD/projects/golem-report"   # add --force to reinstall
 of `duplicateguid/golem-plugins`, so it works only once such a release is
 published and `gol` can read the repository.
 
-The Go module path is `github.com/duplicateguid/golem/projects/golem-report`. It
-does not resolve with `go get` or `go install`; build from source as above.
+The Go module path is `udit.ca/golem-report`. Do not use `go install` for it:
+`gol` would not find the plugin.

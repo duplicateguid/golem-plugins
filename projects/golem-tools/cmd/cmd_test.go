@@ -22,12 +22,12 @@ import (
 	"charm.land/fang/v2"
 	"charm.land/huh/v2"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/doctor"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/globalcfg"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/install"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/sys"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/ui"
-	"github.com/duplicateguid/golem/projects/golem-tools/manifest"
+	"udit.ca/golem-tools/internal/doctor"
+	"udit.ca/golem-tools/internal/globalcfg"
+	"udit.ca/golem-tools/internal/install"
+	"udit.ca/golem-tools/internal/sys"
+	"udit.ca/golem-tools/internal/ui"
+	"udit.ca/golem-tools/manifest"
 )
 
 const cmdFakeGolem = "/fake/golem"

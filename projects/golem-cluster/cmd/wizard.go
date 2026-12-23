@@ -9,8 +9,8 @@ import (
 
 	"charm.land/huh/v2"
 
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/config"
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/validate"
+	"udit.ca/golem-cluster/internal/config"
+	"udit.ca/golem-cluster/internal/validate"
 )
 
 // addOptions is what `add` needs to know, from flags or from the wizard.

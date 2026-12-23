@@ -8,8 +8,8 @@ import (
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/install"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/ui"
+	"udit.ca/golem-tools/internal/install"
+	"udit.ca/golem-tools/internal/ui"
 )
 
 // StepStartedMsg reports a step starting.

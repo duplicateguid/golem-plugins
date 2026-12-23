@@ -8,7 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/duplicateguid/golem/projects/golem-stats/internal/stats"
+	"udit.ca/golem-stats/internal/stats"
 )
 
 const (

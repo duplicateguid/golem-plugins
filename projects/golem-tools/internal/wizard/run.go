@@ -6,8 +6,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/install"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/ui"
+	"udit.ca/golem-tools/internal/install"
+	"udit.ca/golem-tools/internal/ui"
 )
 
 // RunProgress installs plan under the progress view. It is the only code that

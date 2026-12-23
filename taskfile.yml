@@ -85,13 +85,18 @@ tasks:
   build-with-gol:
     # Hand-written: the generated task runs `gol build go`, which would not
     # package the plugin, and needs a computed version before one can exist.
+    # `gol build plugin` does not lint or test, so that happens here first.
     internal: true
     requires:
       vars: [NAME]
+    vars:
+      CHECKS: '{{if not .SKIP_VALIDATION_ARG}}lint cover{{end}}'
     cmds:
       - task: clean-project
         vars:
           PROJECT_NAME: golem-{{.NAME}}
+      - for: { var: CHECKS }
+        task: "{{.NAME}}:{{.ITEM}}"
       - cmd: gol build plugin {{.NAME}} {{.SKIP_VALIDATION_ARG}} {{.VERBOSE_ARG}}
 
   build-projects:

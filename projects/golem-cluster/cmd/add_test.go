@@ -9,8 +9,8 @@ import (
 
 	"charm.land/huh/v2"
 
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/config"
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/ident"
+	"udit.ca/golem-cluster/internal/config"
+	"udit.ca/golem-cluster/internal/ident"
 )
 
 const (

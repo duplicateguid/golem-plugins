@@ -10,7 +10,6 @@ gol plugin install "$PWD/projects/golem-semver"   # add --force to reinstall
 gol semver version
 ```
 
-The other plugins install the same way, from `projects/golem-<name>`. The module
-paths (`udit.ca/golem-semver`, and
-`github.com/duplicateguid/golem/projects/golem-<name>` for the others) do not
-resolve to this repository with `go get` or `go install`; build from source.
+The other plugins install the same way, from `projects/golem-<name>`. Their Go
+module paths are `udit.ca/golem-<name>`. Do not use `go install` for a plugin:
+`gol` would not find it.

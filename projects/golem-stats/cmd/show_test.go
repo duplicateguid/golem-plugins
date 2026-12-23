@@ -14,8 +14,8 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/duplicateguid/golem/projects/golem-stats/internal/ident"
-	"github.com/duplicateguid/golem/projects/golem-stats/internal/stats"
+	"udit.ca/golem-stats/internal/ident"
+	"udit.ca/golem-stats/internal/stats"
 )
 
 const (

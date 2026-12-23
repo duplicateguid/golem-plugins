@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/ident"
+	"udit.ca/golem-cluster/internal/ident"
 )
 
 // State classifies how a cluster's kube-context relates to the current-context.

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/sys"
+	"udit.ca/golem-tools/internal/sys"
 )
 
 func TestAquaRoot(t *testing.T) {

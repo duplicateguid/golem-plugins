@@ -15,7 +15,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/ident"
+	"udit.ca/golem-cluster/internal/ident"
 )
 
 const (

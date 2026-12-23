@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/semver"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/sys"
+	"udit.ca/golem-tools/internal/semver"
+	"udit.ca/golem-tools/internal/sys"
 )
 
 // AquaInstallerURL is aqua-installer v3.1.2, addressed by commit rather than
