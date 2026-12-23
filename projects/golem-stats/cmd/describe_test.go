@@ -172,7 +172,7 @@ func TestDescribeDocument(t *testing.T) {
 		got = append(got, c.Name)
 	}
 	slices.Sort(got)
-	if wantNames := []string{"show"}; !slices.Equal(got, wantNames) {
+	if wantNames := []string{"ci", "show"}; !slices.Equal(got, wantNames) {
 		t.Errorf("commands = %v, want %v", got, wantNames)
 	}
 }
@@ -193,6 +193,7 @@ func TestDescribeCommandDetails(t *testing.T) {
 		args  describeArgs
 		flags []string
 	}{
+		{"ci", describeArgs{0, 0}, []string{"dir", "list"}},
 		{"show", describeArgs{0, 0}, []string{"all", "clear", "days"}},
 	}
 	for _, tt := range tests {
