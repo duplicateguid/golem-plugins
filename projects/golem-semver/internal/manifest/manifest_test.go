@@ -32,14 +32,14 @@ components:
   - id: chart
     kind: component
     paths:
-      - "charts/app/**"
-    versionSource: "charts/app/Chart.yaml"
+      - "helm-charts/app/**"
+    versionSource: "helm-charts/app/Chart.yaml"
     publishable: true
   - id: mirror
     kind: component
     paths:
-      - "charts/mirror/**"
-    versionSource: "charts/mirror/manifest.yaml"
+      - "helm-charts/mirror/**"
+    versionSource: "helm-charts/mirror/manifest.yaml"
     buildable: false
     publishable: true
     versionSourceIsContent: true

@@ -223,9 +223,9 @@ func TestE2EDriverAutoResolvesVersionRebase(t *testing.T) {
 
 // TestE2EDriverAutoResolvesPureChartRebase asserts a pure (version/appVersion-
 // only) Chart.yaml conflict auto-resolves during a real rebase via the
-// charts/*/Chart.yaml attribute pattern.
+// helm-charts/*/Chart.yaml attribute pattern.
 func TestE2EDriverAutoResolvesPureChartRebase(t *testing.T) {
-	rel := "charts/foo/Chart.yaml"
+	rel := "helm-charts/foo/Chart.yaml"
 	dir := e2eInitConflictRepo(t, rel, e2eChartAncestor, e2eChartMasterPure, e2eChartFeaturePure)
 	if code := e2eRebaseFeature(t, dir); code != 0 {
 		t.Fatalf("rebase exit = %d, want 0 (auto-resolved)", code)
@@ -286,7 +286,7 @@ func assertDriverFallbackMarkers(t *testing.T, content string) {
 // assertDriverFallbackMarkers), proving the driver itself ran and deferred
 // rather than the rebase never routing the file to it at all.
 func TestE2EDriverFailsClosedOnImpureChartRebase(t *testing.T) {
-	rel := "charts/foo/Chart.yaml"
+	rel := "helm-charts/foo/Chart.yaml"
 	dir := e2eInitConflictRepo(t, rel, e2eChartAncestorImpure, e2eChartMasterImpure, e2eChartFeatureImpure)
 	if e2eRebaseFeature(t, dir) == 0 {
 		t.Fatal("impure chart rebase unexpectedly succeeded; must fail closed")
@@ -324,7 +324,7 @@ func e2eAwkwardBinary(t *testing.T) string {
 func TestE2EDriverAwkwardPaths(t *testing.T) {
 	cases := map[string][4]string{
 		"my dir/it's/version.yaml": {e2eVerAncestor, e2eVerMaster, e2eVerFeature, e2eVerResolved},
-		"charts/my chart/Chart.yaml": {
+		"helm-charts/my chart/Chart.yaml": {
 			e2eChartAncestor, e2eChartMasterPure, e2eChartFeaturePure, e2eChartResolved,
 		},
 	}

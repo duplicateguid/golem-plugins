@@ -56,11 +56,11 @@ func shellQuote(s string) string {
 // files through the golem-semver merge driver.
 const (
 	mergeDriverVersionAttribute = "version.yaml merge=" + mergeDriverName
-	mergeDriverChartAttribute   = "charts/*/Chart.yaml merge=" + mergeDriverName
+	mergeDriverChartAttribute   = "helm-charts/*/Chart.yaml merge=" + mergeDriverName
 )
 
 // mergeDriverAttributes are all attribute lines --install registers, so both a
-// repo-root version.yaml and first-party charts/<name>/Chart.yaml conflicts route
+// repo-root version.yaml and first-party helm-charts/<name>/Chart.yaml conflicts route
 // through the driver.
 var mergeDriverAttributes = []string{mergeDriverVersionAttribute, mergeDriverChartAttribute}
 
@@ -406,7 +406,7 @@ func newVersionConflictsMergeDriverCmd() *cobra.Command {
 // runVersionConflictsMergeDriver implements the merge-driver behaviour for the
 // given base (%O), ours (%A), theirs (%B) file paths and pathname (%P). The
 // pathname selects surgical Chart.yaml resolution for a first-party
-// charts/<name>/Chart.yaml and the wholesale version.yaml resolution otherwise.
+// helm-charts/<name>/Chart.yaml and the wholesale version.yaml resolution otherwise.
 func runVersionConflictsMergeDriver(base, ours, theirs, path string) error {
 	if ours == "" || theirs == "" {
 		return usageErr(errors.New("ours and theirs paths are required"))
@@ -457,10 +457,10 @@ func resolveMergeDriverContent(oursText, theirsText, path string) (string, bool)
 }
 
 // isChartPath reports whether a %P pathname is a first-party chart's Chart.yaml
-// (charts/<name>/Chart.yaml), mirroring the charts/*/Chart.yaml .gitattributes
+// (helm-charts/<name>/Chart.yaml), mirroring the helm-charts/*/Chart.yaml .gitattributes
 // pattern the installer registers.
 func isChartPath(path string) bool {
-	return strings.HasPrefix(path, "charts/") && strings.HasSuffix(path, "/Chart.yaml")
+	return strings.HasPrefix(path, "helm-charts/") && strings.HasSuffix(path, "/Chart.yaml")
 }
 
 // mergeDriverFallback reproduces git's default conflict markers in ours (%A) and

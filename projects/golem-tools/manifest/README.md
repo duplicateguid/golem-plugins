@@ -40,11 +40,11 @@ live in the golem repository and read the files there; every path in the rest of
 this document that is outside `projects/golem-tools` is a path in the golem
 repository.
 
-- **The golem-runner CI image** (`containers/golem-runner`) bakes it. The root
+- **The golem-runner CI image** (`images/golem-runner`) bakes it. The root
   taskfile's `stage-artifacts` task copies the three YAML files into the build
   context, and the image installs them under `/opt/aqua/config` with
   `AQUA_GLOBAL_CONFIG` and `AQUA_POLICY_CONFIG` pointing there.
-  `containers/golem-runner/tests/verify-manifest-current.sh` fails any image
+  `images/golem-runner/tests/verify-manifest-current.sh` fails any image
   whose baked files or aqua differ from the manifest directory.
 - **CI provisioning scripts** in `.github/scripts` read pins from it, so
   workflows install the same versions the image bakes: `task-version.sh`,
@@ -92,6 +92,6 @@ configuration. `golem` registry packages are bumped by hand. Either way:
    feature (the aqua-registry release notes say "requires aqua vX"), raise
    `aqua-min-version.txt`.
 3. If you bump aqua, edit `aqua-version.txt` and the `ARG AQUA_VERSION` line in
-   `containers/golem-runner/Dockerfile` together.
+   `images/golem-runner/Dockerfile` together.
    `.github/scripts/check-aqua-version-drift.sh` checks that they match.
 4. Rebuild and republish golem-runner.

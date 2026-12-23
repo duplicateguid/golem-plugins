@@ -39,7 +39,7 @@ func TestMergeDriverRegisteredNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "version.yaml merge=golem-semver-version\ncharts/*/Chart.yaml merge=golem-semver-version\n"
+	want := "version.yaml merge=golem-semver-version\nhelm-charts/*/Chart.yaml merge=golem-semver-version\n"
 	if string(data) != want {
 		t.Errorf("attributes = %q, want %q", data, want)
 	}

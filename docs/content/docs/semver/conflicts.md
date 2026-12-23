@@ -50,7 +50,7 @@ only warns that a breaking change looks unversioned.
 
 ```sh
 gol semver resolve version-conflicts --mode chart \
-  --ours ours.yaml --theirs theirs.yaml --out charts/app/Chart.yaml
+  --ours ours.yaml --theirs theirs.yaml --out helm-charts/app/Chart.yaml
 ```
 
 The base document is kept byte for byte; only the top-level `version:` and
@@ -79,7 +79,7 @@ merge.golem-semver-version.driver  sh -c '<script>' '/path/to/golem-semver' %O %
 
 ```gitattributes
 version.yaml merge=golem-semver-version
-charts/*/Chart.yaml merge=golem-semver-version
+helm-charts/*/Chart.yaml merge=golem-semver-version
 ```
 
 The driver names, by absolute path, the binary that ran `--install`, so it needs

@@ -66,7 +66,7 @@ func TestInstallMergeDriverLocal(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading .git/info/attributes: %v", err)
 	}
-	// Both patterns (version.yaml and charts/*/Chart.yaml) must be registered.
+	// Both patterns (version.yaml and helm-charts/*/Chart.yaml) must be registered.
 	for _, want := range mergeDriverAttributes {
 		if !strings.Contains(string(data), want) {
 			t.Errorf(".git/info/attributes missing %q; content=%q", want, string(data))
@@ -132,7 +132,7 @@ func TestInstallMergeDriverPreservesExistingAttributes(t *testing.T) {
 func TestInstallMergeDriverFromSubdirectory(t *testing.T) {
 	dir := t.TempDir()
 	initGitRepo(t, dir)
-	sub := filepath.Join(dir, "charts", "app")
+	sub := filepath.Join(dir, "helm-charts", "app")
 	if err := os.MkdirAll(sub, 0o755); err != nil {
 		t.Fatal(err)
 	}
