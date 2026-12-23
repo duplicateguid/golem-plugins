@@ -66,10 +66,38 @@ api project               25.6s
   passes.
 - **Achievements** look at everything that was saved, whatever `--days` says.
 
+### `gol stats ci`
+
+Keeps how long the GitHub Actions runs of a repository and their jobs took, and
+draws the history as an SVG for the README. Golem's `golem-stats.yaml` reusable
+workflow runs it, so you only need it yourself for a workflow of your own.
+
+```bash
+gol stats ci --dir stats < runs.json   # add runs, draw the card again
+gol stats ci --dir stats --list        # id and attempt of the saved runs
+```
+
+It reads the runs from standard input, one JSON object after the other:
+
+```json
+{"id": 1, "attempt": 1, "event": "push", "commit": "<sha>", "jobs": []}
+```
+
+`jobs` holds what `GET /repos/{owner}/{repo}/actions/runs/{id}/jobs` returns for
+each job: `name`, `conclusion`, `started_at` and `completed_at`. Jobs that were
+skipped or have not ended are left out. A run that was saved before is replaced,
+so a rerun counts once. `GITHUB_REPOSITORY` and `GITHUB_SERVER_URL`, which GitHub
+Actions sets, name the repository.
+
+| File in `--dir` | What it is |
+| --- | --- |
+| `runs.jsonl` | The latest 2000 runs, in the format of [the files](#the-files) with `source` `ci` and the extra fields `id`, `attempt` and `trigger` (`main` or `pr`). The steps of a run are its jobs. |
+| `stats.svg` | The card: the last 30 days, the latest 40 runs, and the jobs that are slowest and fail most. It follows the light or dark mode of the viewer. |
+
 ### Exit codes
 
 `0` success, `1` failure, `2` usage error (unknown flag, an argument, a negative
-`--days`), `3` unknown subcommand when the binary is run directly.
+`--days`, no `--dir`), `3` unknown subcommand when the binary is run directly.
 
 ## The files
 

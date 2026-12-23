@@ -22,6 +22,8 @@ var (
 	Muted   = Role{Dark: "#9EA3B6", Light: "#5C6070"}
 	Text    = Role{Dark: "#E4E6F0", Light: "#1B1C26"}
 	SubText = Role{Dark: "#B8BCCC", Light: "#3F4352"}
+	Surface = Role{Dark: "#1A1B26", Light: "#FFFFFF"}
+	Tint    = Role{Dark: "#32304D", Light: "#EBE9FB"}
 )
 
 // Color is the colour of r on a dark or a light background.

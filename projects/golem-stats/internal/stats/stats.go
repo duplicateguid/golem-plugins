@@ -31,11 +31,19 @@ const (
 	Stopped = "stopped"
 )
 
+// SourceCI marks a run in CI, where gol saves "local" for one on a machine.
+const SourceCI = "ci"
+
 // Run is one line of a stats file: one command that did some work.
 type Run struct {
-	Schema  int       `json:"schema"`
-	Repo    string    `json:"repo"`
-	Source  string    `json:"source"`
+	Schema int    `json:"schema"`
+	Repo   string `json:"repo"`
+	Source string `json:"source"`
+	// ID, Attempt and Trigger are only there for a CI run. It can be saved again
+	// when some of its jobs are rerun.
+	ID      string    `json:"id,omitempty"`
+	Attempt int       `json:"attempt,omitempty"`
+	Trigger string    `json:"trigger,omitempty"`
 	At      time.Time `json:"at"`
 	Command string    `json:"command"`
 	Gol     string    `json:"gol,omitempty"`
