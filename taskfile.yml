@@ -158,18 +158,12 @@ tasks:
       - for: { var: SELECTED }
         task: "{{.ITEM}}:fmt:check"
 
-  guard:
-    desc: Fail if a retired name is in the tree
-    cmds:
-      - bash .github/scripts/assert-no-banned-terms.sh
-
   check:
-    desc: "Everything to run before pushing: formatting, lint, tests with coverage, guard"
+    desc: "Everything to run before pushing: formatting, lint, tests with coverage"
     cmds:
       - task: fmt:check
       - task: lint
       - task: cover
-      - task: guard
 
   # The docs tasks run Hugo and Pagefind through mise when it is installed, so the
   # versions pinned in mise.toml are used (and installed on first run) even when

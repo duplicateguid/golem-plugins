@@ -24,7 +24,7 @@ This is a Golem workspace with one project per plugin.
 taskfile.yml                  workspace tasks
 golem-plugins.yaml            the plugins listed for gol, and their tag pattern
 .github/workflows/            per-plugin CI and releases
-.github/scripts/              plugin packaging, retired-name guard
+.github/scripts/              plugin packaging
 projects/golem-<name>/        one plugin and its Go module
   plugin.yaml                 plugin manifest
   Taskfile.yml                build (the plugin's install hook), test, lint
