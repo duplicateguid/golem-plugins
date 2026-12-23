@@ -1,0 +1,26 @@
+apiVersion: golem.udit.ca/v2
+name: stats
+version: 1.0.0
+shortDescription: "Show how long builds take and how often they pass"
+longDescription: |
+    Shows how long the builds, deploys and tests of a repository take, how often
+    they pass, and what is slowest or fails most. The numbers come from the runs
+    that Golem 1.5.0 and newer save on this machine.
+author: golem-team
+homepage: https://github.com/duplicateguid/golem-plugins
+golemMajor: 1
+golemVersion: ">=1.5.0 <2.0.0"
+describe: true
+examples:
+    - "gol stats"
+    - "gol stats --all"
+    - "gol stats --days 7"
+    - "gol stats --clear"
+subcommands:
+    - name: show
+      description: Show the stats of this repository, or of all with --all (--days, --clear)
+      default: true
+command: ./bin/golem-stats
+hooks:
+    install: task build
+    update: task build

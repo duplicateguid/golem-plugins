@@ -6,7 +6,7 @@ version: "3"
 
 vars:
   # Every plugin of this repository, by the name its include has below.
-  PLUGINS: cluster report semver tools
+  PLUGINS: cluster report semver stats tools
   SELECTED: "{{.PLUGIN | default .PLUGINS}}"
   # Required by golem for build control (drop-in CLI args).
   SKIP_VALIDATION_ARG: '{{.SKIP_VALIDATION_ARG | default ""}}'
@@ -19,6 +19,9 @@ includes:
     internal: true
   report:
     taskfile: projects/golem-report/Taskfile.yml
+    internal: true
+  stats:
+    taskfile: projects/golem-stats/Taskfile.yml
     internal: true
   tools:
     taskfile: projects/golem-tools/Taskfile.yml
@@ -67,6 +70,12 @@ tasks:
       - task: build-with-gol
         vars: {NAME: semver}
 
+  build-golem-stats:
+    desc: Build and package the stats plugin with gol (needs gol 1.x)
+    cmds:
+      - task: build-with-gol
+        vars: {NAME: stats}
+
   build-golem-tools:
     desc: Build and package the tools plugin with gol (needs gol 1.x)
     cmds:
@@ -92,6 +101,7 @@ tasks:
       - build-golem-cluster
       - build-golem-report
       - build-golem-semver
+      - build-golem-stats
       - build-golem-tools
     # golem:generated-end build-projects
 

@@ -8,6 +8,7 @@ version and releases.
 | `cluster` (`gol cluster`) | Manage clusters and switch the kubectl context between them | [golem-cluster](projects/golem-cluster/README.md) |
 | `report` (`gol report`) | File bug reports, feature requests and questions with environment diagnostics | [golem-report](projects/golem-report/README.md) |
 | `semver` (`gol semver`) | Deterministic versioning from `version.yaml`, merge conflicts and release resolution | [golem-semver](projects/golem-semver/README.md) |
+| `stats` (`gol stats`) | Show how long builds take and how often they pass | [golem-stats](projects/golem-stats/README.md) |
 | `tools` (`gol tools`) | Install the external tools Golem works with, at the pinned versions | [golem-tools](projects/golem-tools/README.md) |
 
 Domain vocabulary and design decisions of `semver` are in

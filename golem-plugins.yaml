@@ -13,6 +13,10 @@ plugins:
     path: projects/golem-semver
     tagPattern: "projects/golem-{name}/v{version}"
     shortDescription: "Deterministic versioning: version.yaml, merge conflicts and release resolution"
+  - name: stats
+    path: projects/golem-stats
+    tagPattern: "projects/golem-{name}/v{version}"
+    shortDescription: "Show how long builds take and how often they pass"
   - name: tools
     path: projects/golem-tools
     tagPattern: "projects/golem-{name}/v{version}"
