@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/globalcfg"
+	"udit.ca/golem-tools/internal/globalcfg"
 )
 
 func TestPlanShellSetup(t *testing.T) {

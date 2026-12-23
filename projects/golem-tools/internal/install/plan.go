@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/manifest"
+	"udit.ca/golem-tools/manifest"
 )
 
 // Selection is what the user asked to install.

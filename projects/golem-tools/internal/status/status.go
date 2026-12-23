@@ -11,9 +11,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/semver"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/sys"
-	"github.com/duplicateguid/golem/projects/golem-tools/manifest"
+	"udit.ca/golem-tools/internal/semver"
+	"udit.ca/golem-tools/internal/sys"
+	"udit.ca/golem-tools/manifest"
 )
 
 // SupportedSchemaVersion is the `gol preflight --json` schemaVersion this

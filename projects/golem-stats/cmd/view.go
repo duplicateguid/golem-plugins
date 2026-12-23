@@ -10,8 +10,8 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/duplicateguid/golem/projects/golem-stats/internal/palette"
-	"github.com/duplicateguid/golem/projects/golem-stats/internal/stats"
+	"udit.ca/golem-stats/internal/palette"
+	"udit.ca/golem-stats/internal/stats"
 )
 
 const (

@@ -7,8 +7,8 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/globalcfg"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/profile"
+	"udit.ca/golem-tools/internal/globalcfg"
+	"udit.ca/golem-tools/internal/profile"
 )
 
 // aquaSettings are the keys of aqua's settings file (aqua >= v2.64.0) that

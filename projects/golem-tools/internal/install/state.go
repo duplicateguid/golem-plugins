@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/sys"
+	"udit.ca/golem-tools/internal/sys"
 )
 
 // homeDirError explains a directory that needs a home directory to resolve.

@@ -3,8 +3,8 @@ package install
 import (
 	"path/filepath"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/globalcfg"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/profile"
+	"udit.ca/golem-tools/internal/globalcfg"
+	"udit.ca/golem-tools/internal/profile"
 )
 
 // ShellSetup is the one-time shell change a user must make by hand for their

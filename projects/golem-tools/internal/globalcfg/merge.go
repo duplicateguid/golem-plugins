@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/semver"
 	"gopkg.in/yaml.v3"
+	"udit.ca/golem-tools/internal/semver"
 )
 
 // Tool is one manifest package the merge may add to the global config.

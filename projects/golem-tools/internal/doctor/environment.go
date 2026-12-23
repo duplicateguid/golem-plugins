@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/install"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/semver"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/status"
+	"udit.ca/golem-tools/internal/install"
+	"udit.ca/golem-tools/internal/semver"
+	"udit.ca/golem-tools/internal/status"
 )
 
 func aquaFindings(a AquaFacts) []Finding {

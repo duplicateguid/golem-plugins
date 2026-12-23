@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/sys"
-	"github.com/duplicateguid/golem/projects/golem-tools/manifest"
+	"udit.ca/golem-tools/internal/sys"
+	"udit.ca/golem-tools/manifest"
 )
 
 type statusFakeRunner struct {

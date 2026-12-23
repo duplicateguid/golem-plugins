@@ -9,8 +9,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/status"
-	"github.com/duplicateguid/golem/projects/golem-tools/manifest"
+	"udit.ca/golem-tools/internal/status"
+	"udit.ca/golem-tools/manifest"
 )
 
 // snapshot is everything the read-only commands show.

@@ -11,9 +11,9 @@ import (
 
 	"charm.land/huh/v2"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/install"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/status"
-	"github.com/duplicateguid/golem/projects/golem-tools/manifest"
+	"udit.ca/golem-tools/internal/install"
+	"udit.ca/golem-tools/internal/status"
+	"udit.ca/golem-tools/manifest"
 )
 
 // Choice is one selectable tool.

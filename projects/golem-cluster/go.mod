@@ -1,4 +1,4 @@
-module github.com/duplicateguid/golem/projects/golem-cluster
+module udit.ca/golem-cluster
 
 go 1.27.5
 

@@ -6,10 +6,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/doctor"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/globalcfg"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/install"
-	"github.com/duplicateguid/golem/projects/golem-tools/manifest"
+	"udit.ca/golem-tools/internal/doctor"
+	"udit.ca/golem-tools/internal/globalcfg"
+	"udit.ca/golem-tools/internal/install"
+	"udit.ca/golem-tools/manifest"
 )
 
 func newDoctorCmd(a *app) *cobra.Command {

@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/install"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/wizard"
+	"udit.ca/golem-tools/internal/install"
+	"udit.ca/golem-tools/internal/wizard"
 )
 
 // runWizard is bare `gol tools` on a terminal: choose, confirm, install.

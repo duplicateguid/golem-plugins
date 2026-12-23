@@ -13,7 +13,7 @@ import (
 	"charm.land/huh/v2"
 	"gopkg.in/yaml.v3"
 
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/kube"
+	"udit.ca/golem-cluster/internal/kube"
 )
 
 func TestExitCodes(t *testing.T) {

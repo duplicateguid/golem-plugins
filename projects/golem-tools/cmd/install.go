@@ -11,12 +11,12 @@ import (
 	"charm.land/huh/v2"
 	"github.com/spf13/cobra"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/globalcfg"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/install"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/status"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/ui"
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/wizard"
-	"github.com/duplicateguid/golem/projects/golem-tools/manifest"
+	"udit.ca/golem-tools/internal/globalcfg"
+	"udit.ca/golem-tools/internal/install"
+	"udit.ca/golem-tools/internal/status"
+	"udit.ca/golem-tools/internal/ui"
+	"udit.ca/golem-tools/internal/wizard"
+	"udit.ca/golem-tools/manifest"
 )
 
 type installFlags struct {

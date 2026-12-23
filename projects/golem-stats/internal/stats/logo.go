@@ -1,6 +1,6 @@
 package stats
 
-import "github.com/duplicateguid/golem/projects/golem-stats/internal/palette"
+import "udit.ca/golem-stats/internal/palette"
 
 const (
 	// logoBox is the side of the square that logoParts are drawn in.

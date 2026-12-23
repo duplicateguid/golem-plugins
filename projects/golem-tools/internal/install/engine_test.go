@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/globalcfg"
+	"udit.ca/golem-tools/internal/globalcfg"
 )
 
 type installRecorder struct{ events []string }

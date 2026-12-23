@@ -38,8 +38,8 @@ gol plugin update semver    # rebuilds only if the checkout has a newer version
 gol plugin remove semver    # asks first; --yes skips the question
 ```
 
-The Go module path is `udit.ca/golem-semver`. It does not resolve with `go get`
-or `go install`; build from source as above.
+The Go module path is `udit.ca/golem-semver`. Do not use `go install` for the
+plugin: `gol` would not find it.
 
 ## Using it through `gol`
 

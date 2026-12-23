@@ -16,7 +16,7 @@ import (
 	"golang.org/x/term"
 	"gopkg.in/yaml.v3"
 
-	"github.com/duplicateguid/golem/projects/golem-stats/internal/ident"
+	"udit.ca/golem-stats/internal/ident"
 )
 
 // Exit statuses, following the plugin authoring guide.

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duplicateguid/golem/projects/golem-stats/internal/stats"
+	"udit.ca/golem-stats/internal/stats"
 )
 
 const (

@@ -1,0 +1,5 @@
+# Golem needs a version for the repository. This one is never released: each
+# plugin has its own in projects/golem-<name>/version.yaml.
+major: 0
+minor: 0
+patch: 1

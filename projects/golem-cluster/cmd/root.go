@@ -15,10 +15,10 @@ import (
 	"golang.org/x/term"
 	"gopkg.in/yaml.v3"
 
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/config"
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/ident"
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/kube"
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/ui"
+	"udit.ca/golem-cluster/internal/config"
+	"udit.ca/golem-cluster/internal/ident"
+	"udit.ca/golem-cluster/internal/kube"
+	"udit.ca/golem-cluster/internal/ui"
 )
 
 // Exit statuses, following the plugin authoring guide.

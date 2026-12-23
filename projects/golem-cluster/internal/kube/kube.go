@@ -10,7 +10,7 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/duplicateguid/golem/projects/golem-cluster/internal/ident"
+	"udit.ca/golem-cluster/internal/ident"
 )
 
 const (

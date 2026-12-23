@@ -1,4 +1,4 @@
-module github.com/duplicateguid/golem/projects/golem-report
+module udit.ca/golem-report
 
 go 1.27.5
 

@@ -11,8 +11,9 @@ task build               # plain go build, into projects/golem-<name>/bin/
 gol build plugin semver  # packaged plugin, into artifacts/projects/golem-semver/
 ```
 
-`task` (or `task build-projects`) runs the second for every plugin. It needs no
-container image. Golem's preflight warns if a tool it resolves versions with is
+`task` (or `gol build projects`) runs `lint`, `cover` and the second for every
+plugin. `gol build projects --skip-validation` leaves out `lint` and `cover`. It
+needs no container image. Golem's preflight warns if a tool it resolves versions with is
 missing; these builds do not use it.
 
 Neither goes through `gol build go`: Golem needs `semver` to compute versions, so
@@ -33,8 +34,10 @@ for one with `PLUGIN=<name>`.
 | `task package` | plugin release assets, into `artifacts/release/` |
 | `task check` | `fmt:check`, `lint`, `cover` |
 
-CI runs `test`, `lint` and a linux/amd64 `package` for each plugin whose
-directory changed, and for all of them when another file changed.
+CI calls Golem's shared workflow, `golem-ci.yaml`, which runs
+`gol build projects` for all plugins. A second job runs `package` for linux/amd64
+without `gol`, as the releases do. A last job saves the times of the run for the
+card in the README.
 
 Some `gol` commands report that golem-managed files "have not been generated".
 Those are Golem's workflows and scanner settings, which this repository

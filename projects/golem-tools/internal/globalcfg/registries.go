@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/internal/semver"
 	"gopkg.in/yaml.v3"
+	"udit.ca/golem-tools/internal/semver"
 )
 
 // Registry names and types the merge manages.

@@ -3,7 +3,7 @@ package globalcfg
 import (
 	"fmt"
 
-	"github.com/duplicateguid/golem/projects/golem-tools/manifest"
+	"udit.ca/golem-tools/manifest"
 )
 
 // pathErrFormat prefixes an error with the file it concerns.
