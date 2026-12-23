@@ -130,13 +130,14 @@ func TestModeRejectedWithInstall(t *testing.T) {
 
 func TestIsChartPath(t *testing.T) {
 	cases := map[string]bool{
-		"charts/mytool-crds/Chart.yaml": true,
-		"charts/foo/Chart.yaml":         true,
-		"charts/a/b/Chart.yaml":         true, // git passes %P with '*' matching slashes
-		"version.yaml":                  false,
-		"charts/foo/values.yaml":        false,
-		"Chart.yaml":                    false,
-		"deep/charts/foo/Chart.yaml":    false,
+		"helm-charts/mytool-crds/Chart.yaml": true,
+		"helm-charts/foo/Chart.yaml":         true,
+		"helm-charts/a/b/Chart.yaml":         true, // git passes %P with '*' matching slashes
+		"version.yaml":                       false,
+		"helm-charts/foo/values.yaml":        false,
+		"Chart.yaml":                         false,
+		"deep/helm-charts/foo/Chart.yaml":    false,
+		"charts/foo/Chart.yaml":              false, // the directory name before golem 1.2
 	}
 	for path, want := range cases {
 		if got := isChartPath(path); got != want {
@@ -148,13 +149,13 @@ func TestIsChartPath(t *testing.T) {
 func TestResolveMergeDriverContentSelectsMode(t *testing.T) {
 	// Chart path -> surgical resolution.
 	theirsChart := strings.Replace(chartFixture, "version: 0.51.0", "version: 0.52.0", 1)
-	content, ok := resolveMergeDriverContent(chartFixture, theirsChart, "charts/foo/Chart.yaml")
+	content, ok := resolveMergeDriverContent(chartFixture, theirsChart, "helm-charts/foo/Chart.yaml")
 	if !ok || !strings.Contains(content, "\nversion: 0.52.0\n") {
 		t.Errorf("chart path: ok=%v content=%q", ok, content)
 	}
 	// Chart impure -> not resolvable (driver falls back to markers).
 	impure := strings.Replace(theirsChart, "description: some chart", "description: changed", 1)
-	if _, ok := resolveMergeDriverContent(chartFixture, impure, "charts/foo/Chart.yaml"); ok {
+	if _, ok := resolveMergeDriverContent(chartFixture, impure, "helm-charts/foo/Chart.yaml"); ok {
 		t.Error("impure chart conflict must not auto-resolve")
 	}
 	// Non-chart path -> wholesale version.yaml resolution.
@@ -228,7 +229,7 @@ func TestMergeDriverChartPathResolvesDuringRebase(t *testing.T) {
 	root := newResolveVersionConflictsCmd()
 	root.SetOut(c.OutOrStdout())
 	root.SetErr(c.ErrOrStderr())
-	root.SetArgs([]string{"merge-driver", "base", ours, theirs, "charts/foo/Chart.yaml"})
+	root.SetArgs([]string{"merge-driver", "base", ours, theirs, "helm-charts/foo/Chart.yaml"})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("merge-driver: %v", err)
 	}

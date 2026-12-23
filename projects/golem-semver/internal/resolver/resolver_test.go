@@ -38,14 +38,14 @@ components:
     publishable: false
   - id: chart
     kind: component
-    paths: ["charts/app/**"]
-    testOnlyPaths: ["charts/app/tests/**"]
-    versionSource: "charts/app/Chart.yaml"
+    paths: ["helm-charts/app/**"]
+    testOnlyPaths: ["helm-charts/app/tests/**"]
+    versionSource: "helm-charts/app/Chart.yaml"
     publishable: true
   - id: mirror
     kind: component
-    paths: ["charts/mirror/**"]
-    versionSource: "charts/mirror/manifest.yaml"
+    paths: ["helm-charts/mirror/**"]
+    versionSource: "helm-charts/mirror/manifest.yaml"
     buildable: false
     publishable: true
     versionSourceIsContent: true
@@ -154,20 +154,20 @@ func TestResolveScenarios(t *testing.T) {
 		},
 		{
 			name:      "test-only path triggers build+test but never version",
-			changed:   []string{"charts/app/tests/foo.yaml"},
+			changed:   []string{"helm-charts/app/tests/foo.yaml"},
 			wantBuild: []string{"chart"}, wantTest: []string{"chart"}, wantVersion: []string{},
 			wantVersionChg: []string{}, wantRelease: []string{}, wantMissing: []string{}, wantUnjustified: []string{},
 		},
 		{
 			name:            "editing chart version source with a real advance is evidence not requirement",
-			changed:         []string{"charts/app/Chart.yaml"},
+			changed:         []string{"helm-charts/app/Chart.yaml"},
 			versionAdvanced: map[string]bool{"chart": true},
 			wantBuild:       []string{"chart"}, wantTest: []string{"chart"}, wantVersion: []string{},
 			wantVersionChg: []string{"chart"}, wantRelease: []string{"chart"}, wantMissing: []string{}, wantUnjustified: []string{"chart"},
 		},
 		{
 			name:            "editing chart version source without an advance changes nothing",
-			changed:         []string{"charts/app/Chart.yaml"},
+			changed:         []string{"helm-charts/app/Chart.yaml"},
 			versionAdvanced: map[string]bool{"chart": false},
 			wantBuild:       []string{"chart"}, wantTest: []string{"chart"}, wantVersion: []string{},
 			wantVersionChg: []string{}, wantRelease: []string{}, wantMissing: []string{}, wantUnjustified: []string{},
@@ -188,7 +188,7 @@ func TestResolveScenarios(t *testing.T) {
 		},
 		{
 			name:            "content-source mirror change is content and releases",
-			changed:         []string{"charts/mirror/manifest.yaml"},
+			changed:         []string{"helm-charts/mirror/manifest.yaml"},
 			versionAdvanced: map[string]bool{"mirror": true},
 			wantBuild:       []string{}, wantTest: []string{}, wantVersion: []string{"mirror"},
 			wantVersionChg: []string{"mirror"}, wantRelease: []string{"mirror"}, wantMissing: []string{}, wantUnjustified: []string{},

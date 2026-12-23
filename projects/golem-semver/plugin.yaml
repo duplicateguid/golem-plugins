@@ -1,6 +1,6 @@
 apiVersion: golem.udit.ca/v2
 name: semver
-version: 1.0.0
+version: 1.1.0
 shortDescription: "Deterministic versioning: version.yaml, merge conflicts and release resolution"
 longDescription: |
     Deterministic repo and component versions from version.yaml, in-place
