@@ -127,3 +127,7 @@ publishes for the asset. `task package` builds the same assets locally.
 of `duplicateguid/golem-plugins`, so it works only once such a release is
 published and `gol` can read the repository. Until then, install from a local
 checkout.
+
+## License
+
+The plugins are licensed under the [Apache License 2.0](LICENSE).
