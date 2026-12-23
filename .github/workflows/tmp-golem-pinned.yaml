@@ -1,0 +1,16 @@
+name: tmp golem pinned
+on:
+  push:
+    branches: [claude/project-thread-rbz5ui]
+jobs:
+  ci:
+    uses: duplicateguid/golem/.github/workflows/golem-ci.yaml@31d97e13a8bfab90f3e5796294eeadb124a830b3
+    permissions:
+      actions: write
+      contents: write
+      packages: write
+      pages: write
+      id-token: write
+    with:
+      golem-version: 1-latest
+      publish: false
