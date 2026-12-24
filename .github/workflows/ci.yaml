@@ -24,6 +24,7 @@ jobs:
       id-token: write
     with:
       publish: false
+      docs: false # docs.yaml builds the site
 
   # What release.yaml does, for one platform: semver must build without an
   # installed gol, because gol needs it.

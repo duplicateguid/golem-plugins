@@ -1,24 +1,17 @@
 name: Docs
 
-# Builds the Hugo documentation site in docs/ on every pull request and push
-# that touches it, failing on any Hugo warning. On a push to main it also
-# deploys the site to GitHub Pages, but only once the repository is public:
-# while it is private the deploy job is skipped.
-#
-# To publish: make the repository public, then set Settings > Pages > Source to
-# "GitHub Actions".
+# Builds the Hugo site in docs/ on every pull request and push that touches it,
+# failing on any Hugo warning, and deploys it to GitHub Pages from main.
 
 on:
   pull_request:
     paths:
       - 'docs/**'
-      - 'mise.toml'
       - '.github/workflows/docs.yaml'
   push:
     branches: [main]
     paths:
       - 'docs/**'
-      - 'mise.toml'
       - '.github/workflows/docs.yaml'
   workflow_dispatch:
 
@@ -29,48 +22,16 @@ concurrency:
   group: docs-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !github.event.repository.private }}
-
 jobs:
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0 # page dates come from git history (enableGitInfo)
-
-      - name: Install Hugo and Pagefind
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-        with:
-          install_args: hugo github:CloudCannon/pagefind
-
-      - name: Build site
-        working-directory: docs
-        run: |
-          hugo build --gc --minify --panicOnWarning --printPathWarnings
-          pagefind --site public
-
-      - name: Upload Pages artifact
-        if: env.PUBLISH == 'true'
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: docs/public
-
-  deploy:
-    name: Deploy
-    needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !github.event.repository.private
-    runs-on: ubuntu-latest
+  docs:
+    uses: duplicateguid/golem/.github/workflows/golem-docs.yaml@v1
     permissions:
+      contents: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+    with:
+      deploy: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+      # The versions in mise.toml.
+      hugo-version: 0.172.4
+      pagefind-version: 1.6.0
+      fail-on-warnings: true
