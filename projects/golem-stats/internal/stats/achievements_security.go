@@ -265,7 +265,7 @@ func fullyCoveredAchievement(scans []Scan, runs []Run, loc *time.Location) Achie
 		}
 	}
 	a := securityAchievement(IDFullyCovered, "Fully covered", "a week's images all scanned")
-	a.Now = fmt.Sprintf("best %d of %d images", best.Scanned(), best.Images)
+	a.Now = fmt.Sprintf("best %d of %s", best.Scanned(), plural(best.Images, "image", "images"))
 	a.Progress = best.Share()
 	return a
 }

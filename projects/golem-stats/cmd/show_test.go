@@ -131,8 +131,8 @@ func TestShow(t *testing.T) {
 		{"everything", []string{"--days", "0"}, []string{"all time", "66%"}, nil},
 		{
 			"all repositories", []string{"--all"},
-			[]string{"All repositories", "acme/other", "build 10.0s", "1h ago"},
-			[]string{"Achievements"},
+			[]string{"All repositories", "acme/other", "build 10.0s", "1h ago", "Achievements", "Polyglot"},
+			[]string{"Slowest"},
 		},
 		{"flags of the host", []string{"-v", "--no-sudo", "--prerelease-name=x", "--fail-on-drift", "--skip-preflight"}, []string{"50%"}, nil},
 	}
@@ -240,8 +240,15 @@ func TestViewFitsTheTerminal(t *testing.T) {
 		fx.app.terminal = func() (int, bool) { return width, false }
 		v := fx.app.newView()
 		v.home = "/home/me"
-		v.repo(runs, runs, "all time")
-		v.all(runs, "all time")
+		scans := []stats.Scan{{
+			Repo: runs[0].Repo, At: testNow.Add(-day),
+			Targets: []stats.Target{{Name: "web", Kind: stats.KindImage, Fixable: 123456, Counts: stats.Counts{
+				Critical: 123456, High: 123456, Medium: 123456, Low: 123456, Negligible: 123456, Unknown: 123456,
+			}}},
+		}}
+		r := report{runs: runs, history: runs, scans: scans, period: "all time"}
+		v.repo(r)
+		v.all(r)
 		for _, l := range strings.Split(v.String(), "\n") {
 			if ansi.StringWidth(l) >= width {
 				t.Errorf("width %d: line is %d wide: %q", width, ansi.StringWidth(l), ansi.Strip(l))

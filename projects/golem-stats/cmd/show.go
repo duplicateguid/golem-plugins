@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"time"
 
 	"charm.land/lipgloss/v2"
 	"github.com/spf13/cobra"
@@ -31,21 +32,43 @@ type source struct{ configDir, repo string }
 
 func (s source) dir() string { return filepath.Join(s.configDir, stats.DirName) }
 
+func (s source) scanDir() string { return filepath.Join(s.configDir, stats.ScanDirName) }
+
+// load returns the runs and the security scans of the repository, or of every
+// repository.
+func (s source) load(all bool) ([]stats.Run, []stats.Scan, error) {
+	loadRuns := func() ([]stats.Run, error) { return stats.Load(s.dir(), s.repo) }
+	loadScans := func() ([]stats.Scan, error) { return stats.LoadScans(s.scanDir(), s.repo) }
+	if all {
+		loadRuns = func() ([]stats.Run, error) { return stats.LoadAll(s.dir()) }
+		loadScans = func() ([]stats.Scan, error) { return stats.LoadAllScans(s.scanDir()) }
+	}
+	runs, err := loadRuns()
+	if err != nil {
+		return nil, nil, err
+	}
+	scans, err := loadScans()
+	return runs, scans, err
+}
+
 func newShowCmd(a *app) *cobra.Command {
 	var opts showOptions
 	cmd := &cobra.Command{
 		Use:   "show",
 		Short: "Show the stats of this repository, or of all with --all",
 		Long: `Show how long the builds, deploys and tests of this repository take, how often
-they pass, and what is slowest or fails most.
+they pass, and what is slowest, fails most or is flaky. The security stats, the
+reliability and time stats and every achievement follow.
 
 The numbers come from the runs on this machine. Runs in CI are not saved. Set
-save-stats to false in config.yaml to stop saving them.`,
+save-stats to false in config.yaml to stop saving them.
+
+Security scans are saved by gol validate security.`,
 		Example: `  gol stats
   gol stats --all        # every repository on this machine
   gol stats --days 7     # the last week
   gol stats --days 0     # everything
-  gol stats --clear      # delete the runs of this repository`,
+  gol stats --clear      # delete the runs and scans of this repository`,
 		Args:        usageArgs(cobra.NoArgs),
 		Annotations: map[string]string{annotationDefault: "true"},
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -69,16 +92,12 @@ save-stats to false in config.yaml to stop saving them.`,
 	}
 	cmd.Flags().BoolVar(&opts.all, "all", false, "Cover every repository on this machine")
 	cmd.Flags().IntVar(&opts.days, "days", defaultDays, "Cover this many days, or everything with 0")
-	cmd.Flags().BoolVar(&opts.clear, "clear", false, "Delete the saved runs of this repository, or of all with --all")
+	cmd.Flags().BoolVar(&opts.clear, "clear", false, "Delete the runs and scans of this repository, or of all with --all")
 	return cmd
 }
 
 func (a *app) show(out io.Writer, from source, opts showOptions) error {
-	load := func() ([]stats.Run, error) { return stats.Load(from.dir(), from.repo) }
-	if opts.all {
-		load = func() ([]stats.Run, error) { return stats.LoadAll(from.dir()) }
-	}
-	history, err := load()
+	history, scans, err := from.load(opts.all)
 	if err != nil {
 		return err
 	}
@@ -87,15 +106,20 @@ func (a *app) show(out io.Writer, from source, opts showOptions) error {
 		runs = stats.Since(history, a.now().AddDate(0, 0, -opts.days))
 		period = fmt.Sprintf("last %d days", opts.days)
 	}
-	if len(runs) == 0 {
-		say(out, "%s", noRuns(from.configDir, len(history), period))
-		return nil
-	}
 	v := a.newView()
-	if opts.all {
-		v.all(runs, period)
-	} else {
-		v.repo(runs, history, period)
+	r := report{runs: runs, history: history, scans: scans, days: opts.days, period: period}
+	switch {
+	case len(runs) == 0:
+		say(out, "%s", noRuns(from.configDir, len(history), period))
+		// What was saved before is still worth showing.
+		if len(history)+len(scans) == 0 {
+			return nil
+		}
+		v.sections(r, opts.all)
+	case opts.all:
+		v.all(r)
+	default:
+		v.repo(r)
 	}
 	_, _ = lipgloss.Fprint(out, v.String())
 	return nil
@@ -127,23 +151,24 @@ func savingIsOff(path string) bool {
 	return yaml.Unmarshal(raw, &c) == nil && c.SaveStats != nil && !*c.SaveStats
 }
 
+// clearRuns deletes the saved runs and security scans.
 func clearRuns(out io.Writer, from source, all bool) error {
+	clearDir := func(dir string) error { return stats.Clear(dir, from.repo) }
+	of := from.repo
 	if all {
-		if err := stats.ClearAll(from.dir()); err != nil {
+		clearDir, of = stats.ClearAll, "all repositories"
+	}
+	for _, dir := range []string{from.dir(), from.scanDir()} {
+		if err := clearDir(dir); err != nil {
 			return err
 		}
-		say(out, "Deleted the saved runs of all repositories.")
-		return nil
 	}
-	if err := stats.Clear(from.dir(), from.repo); err != nil {
-		return err
-	}
-	say(out, "Deleted the saved runs of %s.", from.repo)
+	say(out, "Deleted the saved runs and security scans of %s.", of)
 	return nil
 }
 
 func (a *app) newView() *view {
-	v := &view{dark: true, width: pipedWidth, now: a.now()}
+	v := &view{dark: true, width: pipedWidth, now: a.now(), loc: time.Local}
 	v.home, _ = os.UserHomeDir()
 	if w, dark := a.terminal(); w > 0 {
 		v.width, v.dark = w, dark
