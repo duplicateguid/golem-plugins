@@ -69,13 +69,25 @@ api project               25.6s
 ### `gol stats ci`
 
 Keeps how long the GitHub Actions runs of a repository and their jobs took, and
-draws the history as an SVG for the README. Golem's `golem-stats.yaml` reusable
-workflow runs it, so you only need it yourself for a workflow of your own.
+draws the history as an SVG for the README. It also keeps what the security scans
+of those runs found. Golem's `golem-stats.yaml` reusable workflow runs it, so you
+only need it yourself for a workflow of your own.
 
 ```bash
 gol stats ci --dir stats < runs.json   # add runs, draw the card again
+gol stats ci --dir stats --scans scans --golem-file .golem.yaml < runs.json
+gol stats ci --dir stats --detail summary --card full < runs.json
 gol stats ci --dir stats --list        # id and attempt of the saved runs
 ```
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--dir` | | Directory that holds the files. Required. |
+| `--scans` | | Directory with the scan records of this run, as `gol validate security --record-dir` saves them. They are added to `scans.jsonl`. |
+| `--golem-file` | | Copy of the repository's `.golem.yaml`, which sets `stats.ci.detail` and `stats.ci.card`. |
+| `--detail` | `full` | What `scans.jsonl` keeps: `full` or `summary`. It wins over `--golem-file`. Anything else is a usage error, and nothing is written. |
+| `--card` | `summary` | What `stats.svg` draws: `summary` or `full`. It wins over `--golem-file`. Anything else is a usage error, and nothing is written. |
+| `--list` | `false` | Print the id and attempt of the saved runs, and change nothing. |
 
 It reads the runs from standard input, one JSON object after the other:
 
@@ -89,10 +101,49 @@ skipped or have not ended are left out. A run that was saved before is replaced,
 so a rerun counts once. `GITHUB_REPOSITORY` and `GITHUB_SERVER_URL`, which GitHub
 Actions sets, name the repository.
 
+#### What `scans.jsonl` and the card hold
+
+```yaml
+# .golem.yaml
+stats:
+  ci:
+    detail: full  # what scans.jsonl keeps: full (default) or summary
+    card: summary # what stats.svg draws: summary (default) or full
+```
+
+| `detail` | Kept in `scans.jsonl` for each scan |
+| --- | --- |
+| `full` (default) | Per target: its name, kind and how it was scanned, the number of packages, the findings by severity, how many have a fix, and every finding: its id, severity, package, versions and package type. |
+| `summary` | The same without the list of findings, which makes a smaller file. |
+
+| `card` | What `stats.svg` draws |
+| --- | --- |
+| `summary` (default) | A shorter picture: the runs, and one security row with the open findings by severity, how many have a fix and the age of the last scan. |
+| `full` | Every section of `gol stats`, `gol stats security` and `gol stats achievements`. With `detail: summary`, the sections that need the list of findings are left out. |
+
+`gol` checks `.golem.yaml` strictly, so a file with a `stats` key needs `gol`
+1.18.0 or newer.
+
+- Each key is read on its own. It has its default when nothing sets it: no flag,
+  and no `--golem-file`, no such file or no key in it.
+- A value that is not allowed in the file gives its key the default, and the
+  other key keeps its value. A file that cannot be read or is not valid YAML
+  gives both keys their defaults. Both cases print a warning.
+- Every save applies `detail` to the whole file, with or without `--scans`. At
+  `summary` it also removes the list of findings from the records that are
+  already there.
+- `scans.jsonl` is written again from the fields this version of the plugin
+  knows. A field that a newer `gol` added, and a line with another `schema` or
+  that cannot be read, is not kept at either level.
+- A record of `--scans` gets `source` `ci`, the repository, and the run id and
+  attempt from `GITHUB_RUN_ID` and `GITHUB_RUN_ATTEMPT`. A rerun replaces what
+  was saved of its run. A record that names another repository is left out.
+
 | File in `--dir` | What it is |
 | --- | --- |
 | `runs.jsonl` | The latest 2000 runs, in the format of [the files](#the-files) with `source` `ci` and the extra fields `id`, `attempt` and `trigger` (`main` or `pr`). The steps of a run are its jobs. |
-| `stats.svg` | The card, with Golem's logo in the corner: the last 30 days, the latest 40 runs, and the jobs that are slowest and fail most. It follows the light or dark mode of the viewer. |
+| `scans.jsonl` | The latest 500 security scans, at the `detail` above. It is only there once a scan was saved. |
+| `stats.svg` | The card, as `card` above asks, with Golem's logo in the corner: the last 30 days, the latest 40 runs, and the jobs that are slowest and fail most. It follows the light or dark mode of the viewer. |
 
 ### Exit codes
 
