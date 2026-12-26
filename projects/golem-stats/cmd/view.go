@@ -27,10 +27,14 @@ const (
 	// noValue stands for a number that there is none of.
 	noValue = "–"
 	// widthForGoalBar is the terminal width that has room for the bars.
-	widthForGoalBar = 105
+	widthForGoalBar = 107
 	achievementName = 16
 	achievementTier = 7
 	achievementText = 38
+	// earnedMark precedes an earned achievement, so that it can be told from
+	// one that is not without colour.
+	earnedMark   = "✓"
+	unearnedMark = " "
 )
 
 // view writes the report of gol stats.
@@ -186,13 +190,18 @@ func (v *view) achievementSection(all []stats.Achievement) {
 	}
 }
 
-// achievementSymbol is what marks an achievement, and its colour. It is the one
-// place to change when badges bring symbols of their own.
+// achievementSymbol is the terminal symbol of an achievement's badge, in the
+// colour of its tier.
 func achievementSymbol(a stats.Achievement) (string, palette.Role) {
+	return a.Symbol(), stats.TierRole(a.BadgeTier())
+}
+
+// achievementMark tells whether an achievement was earned.
+func achievementMark(a stats.Achievement) string {
 	if a.Earned() {
-		return "★", palette.Update
+		return earnedMark
 	}
-	return "☆", palette.Muted
+	return unearnedMark
 }
 
 // achievement draws one: the tier it reached, what is next and how far that is.
@@ -206,7 +215,8 @@ func (v *view) achievement(a stats.Achievement) {
 		about = "every tier earned"
 	}
 	symbol, role := achievementSymbol(a)
-	start := v.strong(role, symbol+" ") + v.paint(palette.Text, padRight(a.Name, achievementName)) +
+	start := v.paint(palette.Success, achievementMark(a)+" ") + v.strong(role, symbol+" ") +
+		v.paint(palette.Text, padRight(a.Name, achievementName)) +
 		v.paint(palette.SubText, padRight(a.Tier, achievementTier)) + v.paint(palette.Muted, padRight(about, achievementText))
 	if v.width < widthForGoalBar {
 		v.line(start + v.paint(palette.Muted, a.Now))

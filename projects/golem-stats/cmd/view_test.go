@@ -298,20 +298,20 @@ func TestAchievementLines(t *testing.T) {
 		want, not []string
 	}{
 		{
-			"first tier", pipedWidth, stats.Achievement{Name: "Keeper", About: "500 runs", Tiers: tiers, Progress: 0.5, Now: "250"},
-			[]string{"☆ Keeper", "500 runs", "━━━━━━━───────", "250"}, []string{"bronze"},
+			"first tier", pipedWidth, stats.Achievement{ID: stats.IDTenInARow, Name: "Keeper", About: "500 runs", Tiers: tiers, Progress: 0.5, Now: "250"},
+			[]string{"  ≡ Keeper", "500 runs", "━━━━━━━───────", "250"}, []string{"bronze"},
 		},
 		{
-			"next tier", pipedWidth, stats.Achievement{Name: "Keeper", About: "500 runs", Tiers: tiers, Tier: stats.TierBronze},
-			[]string{"★ Keeper", "bronze next: silver"}, []string{"500 runs"},
+			"next tier", pipedWidth, stats.Achievement{ID: stats.IDTenInARow, Name: "Keeper", About: "500 runs", Tiers: tiers, Tier: stats.TierBronze},
+			[]string{"✓ ≡ Keeper", "bronze next: silver"}, []string{"500 runs"},
 		},
 		{
-			"every tier", pipedWidth, stats.Achievement{Name: "Keeper", Tiers: tiers, Tier: stats.TierGold, Progress: 1},
-			[]string{"★ Keeper", "gold   every tier earned", "━━━━━━━━━━━━━━"}, []string{"─"},
+			"every tier", pipedWidth, stats.Achievement{ID: stats.IDTenInARow, Name: "Keeper", Tiers: tiers, Tier: stats.TierGold, Progress: 1},
+			[]string{"✓ ≡ Keeper", "gold   every tier earned", "━━━━━━━━━━━━━━"}, []string{"─"},
 		},
 		{
-			"no tiers, narrow", 80, stats.Achievement{Name: "Quick fix", About: "fast", Progress: 0.5, Now: "fastest 4m"},
-			[]string{"☆ Quick fix", "fast", "fastest 4m"}, []string{"━"},
+			"no tiers, narrow", 80, stats.Achievement{ID: stats.IDQuickFix, Name: "Quick fix", About: "fast", Progress: 0.5, Now: "fastest 4m"},
+			[]string{"  ↯ Quick fix", "fast", "fastest 4m"}, []string{"━"},
 		},
 	}
 	for _, tt := range tests {
