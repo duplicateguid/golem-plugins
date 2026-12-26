@@ -6,7 +6,8 @@ longDescription: |
     Shows how long the builds, deploys and tests of a repository take, how often
     they pass, and what is slowest or fails most. The numbers come from the runs
     that Golem 1.5.0 and newer save on this machine. In GitHub Actions, it keeps
-    the times of the runs and draws them as an SVG for the README.
+    the times and security scans of the runs and draws them as an SVG for the
+    README.
 author: golem-team
 homepage: https://github.com/duplicateguid/golem-plugins
 golemMajor: 1
@@ -20,7 +21,7 @@ examples:
     - "gol stats ci --dir stats < runs.json"
 subcommands:
     - name: ci
-      description: Save the times of GitHub Actions runs and draw them as an SVG (--dir, --list)
+      description: Save the times and scans of GitHub Actions runs and draw them as an SVG (--dir, --scans, --golem-file, --detail, --list)
     - name: show
       description: Show the stats of this repository, or of all with --all (--days, --clear)
       default: true

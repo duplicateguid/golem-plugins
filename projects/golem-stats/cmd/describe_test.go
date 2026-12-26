@@ -193,7 +193,7 @@ func TestDescribeCommandDetails(t *testing.T) {
 		args  describeArgs
 		flags []string
 	}{
-		{"ci", describeArgs{0, 0}, []string{"dir", "list"}},
+		{"ci", describeArgs{0, 0}, []string{"detail", "dir", "golem-file", "list", "scans"}},
 		{"show", describeArgs{0, 0}, []string{"all", "clear", "days"}},
 	}
 	for _, tt := range tests {
