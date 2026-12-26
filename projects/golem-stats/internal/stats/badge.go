@@ -20,6 +20,13 @@ const (
 	// badgeFrame is a hexagon that stands on a corner, like a cut stone.
 	badgeFrame = "M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z"
 
+	// frameLine and glyphLine are the widths of the lines, each in the units of
+	// what it draws.
+	frameLine = 3
+	glyphLine = 2
+	// glyphScale is how much larger a glyph is drawn than its own square.
+	glyphScale = float64(glyphSize) / glyphBox
+
 	pipTop    = 51
 	pipRadius = 1.9
 	pipGap    = 6.0
@@ -123,9 +130,10 @@ func badgeShapes(a Achievement) string {
 		top -= pipRoom
 	}
 	var b strings.Builder
-	_, _ = fmt.Fprintf(&b, `<path d="%s" fill="%s" stroke="%s" stroke-width="3" stroke-linejoin="round"/>`, badgeFrame, m.fill, m.edge)
-	_, _ = fmt.Fprintf(&b, `<g transform="translate(%d %d) scale(%.4g)" fill="none" stroke="%s" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">%s</g>`,
-		left, top, float64(glyphSize)/glyphBox, m.glyph, glyphs[a.ID].shapes)
+	_, _ = fmt.Fprintf(&b, `<path d="%s" fill="%s" stroke="%s" stroke-width="%d" stroke-linejoin="round"/>`,
+		badgeFrame, m.fill, m.edge, frameLine)
+	_, _ = fmt.Fprintf(&b, `<g transform="translate(%d %d) scale(%.4g)" fill="none" stroke="%s" stroke-width="%d" stroke-linecap="round" stroke-linejoin="round">%s</g>`,
+		left, top, glyphScale, m.glyph, glyphLine, glyphs[a.ID].shapes)
 	b.WriteString(pips(a.tierRank(), m.glyph))
 	return b.String()
 }
