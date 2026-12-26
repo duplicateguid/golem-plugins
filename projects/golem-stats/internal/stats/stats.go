@@ -79,11 +79,16 @@ func Load(dir, repo string) ([]Run, error) {
 
 // LoadAll returns the runs of every repository in dir, oldest first.
 func LoadAll(dir string) ([]Run, error) {
+	return loadAll(dir, parse, func(a, b Run) int { return a.At.Compare(b.At) })
+}
+
+// loadAll parses every file in dir and sorts what they hold by order.
+func loadAll[T any](dir string, parse func([]byte) []T, order func(a, b T) int) ([]T, error) {
 	files, err := list(dir)
 	if err != nil {
 		return nil, err
 	}
-	var all []Run
+	var all []T
 	for _, path := range files {
 		data, err := read(path)
 		if err != nil {
@@ -91,7 +96,7 @@ func LoadAll(dir string) ([]Run, error) {
 		}
 		all = append(all, parse(data)...)
 	}
-	slices.SortStableFunc(all, func(a, b Run) int { return a.At.Compare(b.At) })
+	slices.SortStableFunc(all, order)
 	return all, nil
 }
 
