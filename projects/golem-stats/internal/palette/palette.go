@@ -26,6 +26,13 @@ var (
 	Tint    = Role{Dark: "#32304D", Light: "#EBE9FB"}
 )
 
+// The tiers of the achievements, which golem itself does not have.
+var (
+	Bronze = Role{Dark: "#D98E5F", Light: "#96491A"}
+	Silver = Role{Dark: "#D3D9E8", Light: "#56657F"}
+	Gold   = Role{Dark: "#FFC857", Light: "#875400"}
+)
+
 // Color is the colour of r on a dark or a light background.
 func (r Role) Color(dark bool) color.Color {
 	if dark {
