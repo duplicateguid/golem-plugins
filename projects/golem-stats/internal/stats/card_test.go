@@ -89,9 +89,10 @@ func TestCardContent(t *testing.T) {
 		sections     = "Reliability and time"
 		findingStats = "New and fixed"
 	)
-	everyRun := len(Achievements(nil, time.UTC))
-	everything := len(CollectAchievements(nil, cardScans(true), time.UTC, false))
-	counts := len(CollectAchievements(nil, cardScans(false), time.UTC, false))
+	// CI can never earn two of the run achievements and one of the scans.
+	everyRun := len(Achievements(nil, time.UTC)) - 2
+	everything := len(CollectAchievements(nil, cardScans(true), time.UTC, false)) - len(notInCI)
+	counts := len(CollectAchievements(nil, cardScans(false), time.UTC, false)) - len(notInCI)
 	tests := []struct {
 		name         string
 		scans        []Scan
@@ -102,12 +103,12 @@ func TestCardContent(t *testing.T) {
 		{
 			name: "summary without scans", content: CardSummary, badges: everyRun,
 			want:   []string{"Achievements", "Ten in a row"},
-			absent: []string{"Security", "Clean sweep", sections},
+			absent: []string{"Security", "Clean sweep", sections, "Full house", "Up to date"},
 		},
 		{
 			name: "summary", content: CardSummary, scans: cardScans(true), badges: everything,
 			want:   []string{row, "Exterminator", "Fresh eyes"},
-			absent: []string{sections, "Open findings", "cut your typical run"},
+			absent: []string{sections, "Open findings", "cut your typical run", "Full house", "Up to date", "Fully covered"},
 		},
 		{
 			name: "full without scans", content: CardFull, badges: everyRun,
@@ -120,12 +121,13 @@ func TestCardContent(t *testing.T) {
 				row, "Open findings 1 high, 1 negligible, 2 unknown", "from 5 to 4 open in 2 scans", "Fixable 1 of 4 (25%)",
 				findingStats + " 0 new, 1 fixed", "median critical 1.9 days (1 fixed)", "Oldest open CVE-2026-1 high openssl in web image, first seen 2d ago",
 				"Worst packages openssl 1 high", "Most vulnerable web image", "SBOM packages web image 80, first 100",
-				"Last scan 3h ago, database 1h old at that scan, 2 scans", "Scan coverage not available", "With symbols 1 of 1 targets (100%)",
+				"Last scan 3h ago, database 1h old at that scan, 2 scans", "Scan coverage not available", "With symbols 1 of 1 target (100%)",
 				sections, "runs that passed on a rerun: 3", "in failed runs", "from a failure to the next pass",
 				"runs (10%), typically after 1m 30s", "typical run 1m 30s (was 1m 30s)", "Deploys none",
 				"Runs by hour", "most at 00:00", "Runs by weekday", "Step share of a typical passing run", "67% 1m 00s",
 				"By gol version no passing run", "cut your typical run",
 			},
+			absent: []string{"build, test, deploy on one commit", "upgrade gol", "a week's images"},
 		},
 		{
 			name: "full without findings", content: CardFull, scans: cardScans(false), badges: counts,

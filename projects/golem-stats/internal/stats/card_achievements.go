@@ -22,13 +22,20 @@ const (
 	nowChars    = 30
 )
 
+// notInCI are the achievements that the runs of CI can never earn, so the card
+// leaves them out and does not show them at nothing forever. A CI run is saved
+// under one command, which is not build, test or deploy, and names neither the
+// gol that ran nor the images that were built.
+var notInCI = []string{IDFullHouse, IDUpToDate, IDFullyCovered}
+
 // cardAchievements are those of the run history, and those of the scans when
-// there are any.
+// there are any, without those that are notInCI.
 func cardAchievements(runs []Run, scans []Scan, loc *time.Location) []Achievement {
-	if len(scans) == 0 {
-		return Achievements(runs, loc)
+	all := Achievements(runs, loc)
+	if len(scans) > 0 {
+		all = CollectAchievements(runs, scans, loc, false)
 	}
-	return CollectAchievements(runs, scans, loc, false)
+	return slices.DeleteFunc(all, func(a Achievement) bool { return slices.Contains(notInCI, a.ID) })
 }
 
 func (c *card) achievementHeading(all []Achievement) {
