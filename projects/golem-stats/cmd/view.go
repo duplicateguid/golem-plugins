@@ -2,8 +2,8 @@ package cmd
 
 import (
 	"fmt"
-	"math"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,10 +19,18 @@ const (
 	listLength    = 5
 	statWidth     = 20
 	workNameWidth = 24
-	maxRepoWidth  = 44
-	goalBarWidth  = 14
+	// workColumnWidth has room for a name, its value and the space between two
+	// lists.
+	workColumnWidth = 36
+	maxRepoWidth    = 44
+	goalBarWidth    = 14
+	// noValue stands for a number that there is none of.
+	noValue = "–"
 	// widthForGoalBar is the terminal width that has room for the bars.
-	widthForGoalBar = 95
+	widthForGoalBar = 105
+	achievementName = 16
+	achievementTier = 7
+	achievementText = 38
 )
 
 // view writes the report of gol stats.
@@ -31,6 +39,8 @@ type view struct {
 	dark  bool
 	width int
 	now   time.Time
+	// loc is where times of day and days are counted.
+	loc *time.Location
 	// home is shown as ~ in the names of repositories without a remote.
 	home string
 }
@@ -52,28 +62,53 @@ func (v *view) heading(s string) {
 	v.line(v.strong(palette.Text, s))
 }
 
-// repo draws the report of one repository. history is all of its runs, and
-// runs are those of the period.
-func (v *view) repo(runs, history []stats.Run, period string) {
-	s := stats.Summarize(runs)
-	v.line(v.strong(palette.Brand, v.repoName(runs[0].Repo)) + "  " + v.paint(palette.Muted, period))
-	v.totals(s, "typical "+s.Main)
-	v.recent(s.Main, stats.OfCommand(runs, s.Main))
-	v.work(s)
-	v.achievements(stats.Achievements(history, time.Local))
+// report is what the report of one repository is drawn from.
+type report struct {
+	// history is every saved run, and runs are those of the period.
+	runs, history []stats.Run
+	// scans is every saved security scan.
+	scans []stats.Scan
+	// days is the length of the period, or 0 when it covers everything.
+	days   int
+	period string
+}
+
+// repo draws the report of one repository.
+func (v *view) repo(r report) {
+	s := stats.Summarize(r.runs)
+	trend := v.trend(r.history, r.days)
+	head := v.strong(palette.Brand, v.repoName(r.runs[0].Repo)) + "  " + v.paint(palette.Muted, r.period)
+	if trend.any() {
+		head += v.paint(palette.Muted, fmt.Sprintf(", arrows against the %d days before", r.days))
+	}
+	v.line(head)
+	v.totals(s, "typical "+s.Main, trend)
+	v.recent(s.Main, stats.OfCommand(r.runs, s.Main))
+	v.work(s, stats.SummarizeReliability(r.runs).Flaky)
+	v.sections(r, false)
+}
+
+// sections draws what follows the totals and lists of runs.
+func (v *view) sections(r report, all bool) {
+	v.securitySection(r.scans, r.history, r.days, all)
+	if len(r.runs) > 0 {
+		v.reliabilitySection(r, all)
+	}
+	v.achievementSection(stats.CollectAchievements(r.history, r.scans, v.loc, all))
 }
 
 // all draws the report over every repository.
-func (v *view) all(runs []stats.Run, period string) {
+func (v *view) all(r report) {
+	runs, scans, period := r.runs, r.scans, r.period
 	groups := stats.ByRepo(runs)
 	s := stats.Summarize(runs)
 	v.line(v.strong(palette.Brand, "All repositories") + "  " + v.paint(palette.Muted, period))
 	v.line("")
 	v.stats(
-		stat{fmt.Sprint(len(groups)), "repositories", palette.Text},
-		stat{fmt.Sprint(s.Runs), "runs", palette.Text},
-		stat{percent(s), "passed", palette.Success},
-		stat{stats.FormatSeconds(s.Seconds), "spent running", palette.Accent},
+		stat{value: fmt.Sprint(len(groups)), label: "repositories", role: palette.Text},
+		stat{value: fmt.Sprint(s.Runs), label: "runs", role: palette.Text},
+		stat{value: percent(s), label: "passed", role: palette.Success},
+		stat{value: stats.FormatSeconds(s.Seconds), label: "spent running", role: palette.Accent},
 	)
 
 	names := make([]string, len(groups))
@@ -83,162 +118,103 @@ func (v *view) all(runs []stats.Run, period string) {
 		w = max(w, ansi.StringWidth(names[i]))
 	}
 	v.line("")
-	row := func(name, runs, passed, spent, last, typical string) string {
+	row := func(name, runs, passed, open, spent, last, typical string) string {
+		if len(scans) > 0 {
+			passed += fmt.Sprintf("  %9s", open)
+		}
 		return fmt.Sprintf("%s  %5s  %6s  %8s  %-10s  %s", padRight(name, w), runs, passed, spent, last, typical)
 	}
-	v.line(v.strong(palette.Text, row("Repository", "Runs", "Passed", "Spent", "Last run", "Typical")))
+	v.line(v.strong(palette.Text, row("Repository", "Runs", "Passed", "Crit/High", "Spent", "Last run", "Typical")))
 	for i, g := range groups {
-		r := stats.Summarize(g)
+		t := stats.Summarize(g)
 		typical := ""
-		if r.Typical > 0 {
-			typical = r.Main + " " + stats.FormatSeconds(r.Typical)
+		if t.Typical > 0 {
+			typical = t.Main + " " + stats.FormatSeconds(t.Typical)
 		}
-		cells := row(names[i], fmt.Sprint(r.Runs), percent(r), stats.FormatSeconds(r.Seconds), v.ago(r.Last), typical)
+		cells := row(names[i], fmt.Sprint(t.Runs), percent(t), v.criticalHigh(scans, g[0].Repo),
+			stats.FormatSeconds(t.Seconds), v.ago(t.Last), typical)
 		v.line(v.paint(palette.SubText, cells))
 	}
+	v.sections(r, true)
+}
+
+// criticalHigh is the open critical and high findings of a repository, as
+// "1/3", or a dash when it was never scanned.
+func (v *view) criticalHigh(scans []stats.Scan, repo string) string {
+	of := slices.DeleteFunc(slices.Clone(scans), func(s stats.Scan) bool { return s.Repo != repo })
+	if len(of) == 0 {
+		return noValue
+	}
+	open := stats.SummarizeSecurity(of, nil, time.Time{}, v.now).Open
+	return fmt.Sprintf("%d/%d", open.Critical, open.High)
 }
 
 type stat struct {
 	value, label string
 	role         palette.Role
-}
-
-func (v *view) totals(s stats.Summary, typicalLabel string) {
-	v.line("")
-	all := []stat{
-		{fmt.Sprint(s.Runs), "runs", palette.Text},
-		{percent(s), "passed", palette.Success},
-	}
-	if s.Typical > 0 {
-		all = append(all, stat{stats.FormatSeconds(s.Typical), typicalLabel, palette.Info})
-	}
-	v.stats(append(all, stat{stats.FormatSeconds(s.Seconds), "spent running", palette.Accent})...)
+	// note is painted text that follows the value.
+	note string
 }
 
 func (v *view) stats(all ...stat) {
 	values, labels := "", ""
 	for _, s := range all {
-		w := max(min(statWidth, (v.width-1)/len(all)), ansi.StringWidth(s.label)+2)
-		values += v.strong(s.role, padRight(s.value, w))
+		value := v.strong(s.role, s.value)
+		if s.note != "" {
+			value += " " + s.note
+		}
+		w := max(min(statWidth, (v.width-1)/len(all)), ansi.StringWidth(s.label)+2, ansi.StringWidth(value)+2)
+		values += padRight(value, w)
 		labels += v.paint(palette.Muted, padRight(s.label, w))
 	}
 	v.line(values)
 	v.line(labels)
 }
 
-// recent draws a column for each of the last runs of the main command.
-func (v *view) recent(command string, runs []stats.Run) {
-	n := min(recentRuns, len(runs), max(1, (v.width-1)/2))
-	if n < 2 {
-		return
-	}
-	runs = runs[len(runs)-n:]
-	longest, anyFailed := 0.0, false
-	for _, r := range runs {
-		longest = max(longest, r.Seconds)
-		anyFailed = anyFailed || r.Result == stats.Failed
-	}
-	v.heading(fmt.Sprintf("gol %s, latest %d", command, n))
-	top, bottom, marks := "", "", ""
-	for _, r := range runs {
-		role, mark := palette.Info, " "
-		if r.Result == stats.Failed {
-			role, mark = palette.Danger, "✗"
-		}
-		upper, lower := column(r.Seconds, longest)
-		top += v.paint(role, upper) + " "
-		bottom += v.paint(role, lower) + " "
-		marks += v.paint(role, mark) + " "
-	}
-	v.line(top)
-	v.line(bottom)
-	if anyFailed {
-		v.line(marks)
-	}
-	v.line(v.paint(palette.Muted, "longest "+stats.FormatSeconds(longest)))
-}
-
-var eighths = []rune(" ▁▂▃▄▅▆▇█")
-
-// column is a bar two lines high.
-func column(value, longest float64) (upper, lower string) {
-	units := 1
-	if longest > 0 {
-		units = max(1, int(math.Round(value/longest*16)))
-	}
-	return string(eighths[max(0, units-8)]), string(eighths[min(8, units)])
-}
-
-// work draws the slowest work next to what fails most.
-func (v *view) work(s stats.Summary) {
-	slowest, failsMost := s.Slowest[:min(listLength, len(s.Slowest))], s.FailsMost[:min(listLength, len(s.FailsMost))]
-	slow := make([]string, 0, 1+len(slowest))
-	slow = append(slow, v.strong(palette.Text, "Slowest"))
-	for _, w := range slowest {
-		slow = append(slow, v.workLine(w, palette.Accent, stats.FormatSeconds(w.Typical)))
-	}
-	fails := make([]string, 0, 1+len(failsMost))
-	fails = append(fails, v.strong(palette.Text, "Fails most"))
-	for _, w := range failsMost {
-		fails = append(fails, v.workLine(w, palette.Danger, times(w.Failed)))
-	}
-	if len(slow) > 1 {
-		v.columns(slow, fails)
-	} else if len(fails) > 1 {
-		v.columns(fails, nil)
-	}
-}
-
-func (v *view) workLine(w stats.Work, role palette.Role, value string) string {
-	return v.paint(palette.SubText, padRight(workName(w), workNameWidth)) + "  " + v.paint(role, value)
-}
-
-// columns sets two lists side by side, or below each other when that is too wide.
-func (v *view) columns(left, right []string) {
-	const gap = 40
-	v.line("")
-	if len(right) < 2 {
-		right = nil
-	}
-	if v.width < 2*gap-5 {
-		for _, l := range left {
-			v.line(l)
-		}
-		if right != nil {
-			v.line("")
-		}
-		left, right = right, nil
-	}
-	for i := range max(len(left), len(right)) {
-		l, r := "", ""
-		if i < len(left) {
-			l = left[i]
-		}
-		if i < len(right) {
-			r = right[i]
-			l = padRight(l, gap)
-		}
-		v.line(l + r)
-	}
-}
-
-func (v *view) achievements(all []stats.Achievement) {
-	v.heading("Achievements")
+// achievementSection draws every achievement with its tier and how far it has
+// come towards the next one.
+func (v *view) achievementSection(all []stats.Achievement) {
+	earned := 0
 	for _, a := range all {
 		if a.Earned() {
-			name := v.paint(palette.Text, padRight(a.Name, 18))
-			v.line(v.strong(palette.Update, "★ ") + name + v.paint(palette.Muted, a.About))
-			continue
+			earned++
 		}
-		start := v.paint(palette.Muted, "☆ "+padRight(a.Name, 18)+padRight(a.About, 36))
-		if v.width < widthForGoalBar {
-			v.line(start + v.paint(palette.Muted, a.Now))
-			continue
-		}
-		full := int(a.Progress * goalBarWidth)
-		left := strings.Repeat("─", goalBarWidth-full)
-		v.line(start + v.paint(palette.Update, strings.Repeat("━", full)) + v.paint(palette.Muted, left+"  "+a.Now))
 	}
+	v.heading("Achievements  " + v.paint(palette.Muted, fmt.Sprintf("%d of %d earned", earned, len(all))))
+	for _, a := range all {
+		v.achievement(a)
+	}
+}
+
+// achievementSymbol is what marks an achievement, and its colour. It is the one
+// place to change when badges bring symbols of their own.
+func achievementSymbol(a stats.Achievement) (string, palette.Role) {
+	if a.Earned() {
+		return "★", palette.Update
+	}
+	return "☆", palette.Muted
+}
+
+// achievement draws one: the tier it reached, what is next and how far that is.
+func (v *view) achievement(a stats.Achievement) {
+	about := a.About
+	switch next := slices.Index(a.Tiers, a.Tier) + 1; {
+	case a.Tier == "":
+	case next < len(a.Tiers):
+		about = "next: " + a.Tiers[next]
+	default:
+		about = "every tier earned"
+	}
+	symbol, role := achievementSymbol(a)
+	start := v.strong(role, symbol+" ") + v.paint(palette.Text, padRight(a.Name, achievementName)) +
+		v.paint(palette.SubText, padRight(a.Tier, achievementTier)) + v.paint(palette.Muted, padRight(about, achievementText))
+	if v.width < widthForGoalBar {
+		v.line(start + v.paint(palette.Muted, a.Now))
+		return
+	}
+	full := int(a.Progress * goalBarWidth)
+	left := strings.Repeat("─", goalBarWidth-full)
+	v.line(start + v.paint(palette.Update, strings.Repeat("━", full)) + v.paint(palette.Muted, left+"  "+a.Now))
 }
 
 // repoName shortens the name of a repository for people.
@@ -253,15 +229,21 @@ func (v *view) repoName(repo string) string {
 
 func (v *view) ago(t time.Time) string {
 	d := v.now.Sub(t)
-	switch {
-	case d < time.Minute:
+	if d < time.Minute {
 		return "just now"
+	}
+	return age(d) + " ago"
+}
+
+// age is a length of time in its largest unit, from minutes to days.
+func age(d time.Duration) string {
+	switch {
 	case d < time.Hour:
-		return fmt.Sprintf("%dm ago", int(d.Minutes()))
+		return fmt.Sprintf("%dm", int(d.Minutes()))
 	case d < 24*time.Hour:
-		return fmt.Sprintf("%dh ago", int(d.Hours()))
+		return fmt.Sprintf("%dh", int(d.Hours()))
 	default:
-		return fmt.Sprintf("%dd ago", int(d.Hours()/24))
+		return fmt.Sprintf("%dd", int(d.Hours()/24))
 	}
 }
 
@@ -278,7 +260,7 @@ func times(n int) string {
 
 func percent(s stats.Summary) string {
 	if s.Passed+s.Failed == 0 {
-		return "–"
+		return noValue
 	}
 	// Rounded down, so that 100% means that nothing failed.
 	return fmt.Sprintf("%d%%", int(s.PassRate()*100))
