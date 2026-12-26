@@ -87,6 +87,17 @@ func TestSecurityAchievements(t *testing.T) {
 	}{
 		{name: "nothing bad", id: IDCleanSweep, scans: scansWith(1, always(imageTarget("web", true, low))), earned: true, progress: 1},
 		{name: "a high", id: IDCleanSweep, scans: scansWith(1, unfixable)},
+		{
+			name: "another target still has a high", id: IDCleanSweep,
+			scans: []Scan{scan("h/a", 1, imageTarget("api", true, high)), scan("h/a", 2, imageTarget("web", true, low))},
+		},
+		{
+			name: "every target clean in its latest scan", id: IDCleanSweep, earned: true, progress: 1,
+			scans: []Scan{
+				scan("h/a", 1, imageTarget("api", true, high)), scan("h/a", 2, imageTarget("web", true, low)),
+				scan("h/a", 3, imageTarget("api", true, low)),
+			},
+		},
 		{name: "once is enough", id: IDCleanSweep, scans: append(scansWith(1, clean), scan("h/a", 2, imageTarget("web", true, high))), earned: true, progress: 1},
 
 		{name: "thirty days", id: IDCleanStreak, scans: scansWith(30, unfixable), earned: true, progress: 1},
