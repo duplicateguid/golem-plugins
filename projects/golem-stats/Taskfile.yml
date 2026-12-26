@@ -41,6 +41,15 @@ tasks:
             exit (found && total + 0 >= min + 0) ? 0 : 1
           }'
 
+  badges:
+    desc: Draw every badge on a light and a dark page into artifacts/badges.svg
+    dir: "{{.TASKFILE_DIR}}"
+    env:
+      BADGE_SHEET: "{{.TASKFILE_DIR}}/artifacts/badges.svg"
+    cmds:
+      - mkdir -p artifacts
+      - go test -count=1 -run '^TestBadgeSheet$' ./internal/stats
+
   lint:
     desc: Lint with golangci-lint
     dir: "{{.TASKFILE_DIR}}"
