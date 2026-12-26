@@ -395,7 +395,7 @@ func comebackAchievement(runs []Run) Achievement {
 		}
 	}
 	a := runAchievement(IDComeback, "Comeback", "a pass after five failures in a row")
-	a.Now = fmt.Sprintf("%d failures in a row", most)
+	a.Now = plural(most, "failure", "failures") + " in a row"
 	if back {
 		a.Progress = 1
 		return a
@@ -425,8 +425,16 @@ func upToDateAchievement(runs []Run) Achievement {
 
 func polyglotAchievement(repos int) Achievement {
 	a := runAchievement(IDPolyglot, "Polyglot", "runs in five repositories")
-	a.Now = fmt.Sprintf("%d repositories", repos)
+	a.Now = plural(repos, "repository", "repositories")
 	return a.counted(repos, polyglotGoal)
+}
+
+// plural is n with the noun that goes with it.
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return fmt.Sprintf("%d %s", n, many)
 }
 
 // longestStreak counts passing runs in a row. A stopped run changes nothing.
