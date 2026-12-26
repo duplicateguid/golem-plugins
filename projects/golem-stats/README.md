@@ -171,6 +171,7 @@ Set `save-stats: false` in Golem's `config.yaml` to stop saving runs.
 | `main.go` | Entry point; calls `cmd.Execute`. |
 | `cmd/` | The cobra/fang command tree and the report it draws. |
 | `internal/stats` | Reads the files, names the repository, adds up the runs. |
+| `internal/stats/glyphs.go` | The icon and the terminal symbol of each achievement; see [ATTRIBUTIONS.md](ATTRIBUTIONS.md). |
 | `internal/palette` | The colours of Golem's own output. |
 | `internal/ident` | The host CLI's names. |
 
@@ -182,6 +183,7 @@ From the repository root:
 task -t projects/golem-stats/Taskfile.yml build   # plain go build, into bin/
 task -t projects/golem-stats/Taskfile.yml cover   # tests, failing below 85%
 task -t projects/golem-stats/Taskfile.yml lint
+task -t projects/golem-stats/Taskfile.yml badges  # draws every badge into artifacts/badges.svg
 ```
 
 `build` is also the plugin's install and update hook. Tests are hermetic: each
