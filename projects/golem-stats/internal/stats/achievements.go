@@ -148,13 +148,19 @@ func AllAchievements(runs []Run, loc *time.Location) []Achievement {
 	}
 	best := Achievements(groups[0], loc)
 	for _, g := range groups[1:] {
-		for i, a := range Achievements(g, loc) {
-			if further(a, best[i]) {
-				best[i] = a
-			}
-		}
+		keepFurthest(best, Achievements(g, loc))
 	}
 	return append(best, polyglotAchievement(len(groups)))
+}
+
+// keepFurthest replaces each achievement of best with the one of next, which is
+// in the same order, when that one has come further.
+func keepFurthest(best, next []Achievement) {
+	for i, a := range next {
+		if further(a, best[i]) {
+			best[i] = a
+		}
+	}
 }
 
 // further reports whether a has come further than b.
@@ -328,13 +334,18 @@ func dailyDriverAchievement(runs []Run, loc *time.Location) Achievement {
 	return a.counted(row, dailyGoal)
 }
 
+// dayOf is midnight UTC of the date of t in loc, so that every day has 24
+// hours.
+func dayOf(t time.Time, loc *time.Location) time.Time {
+	y, m, d := t.In(loc).Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+}
+
 // runDayRow is the most days in a row with a run.
 func runDayRow(runs []Run, loc *time.Location) int {
 	days := make([]time.Time, 0, len(runs))
 	for _, r := range runs {
-		// Midnight UTC of the local date, so that every day has 24 hours.
-		y, m, d := r.At.In(loc).Date()
-		days = append(days, time.Date(y, m, d, 0, 0, 0, 0, time.UTC))
+		days = append(days, dayOf(r.At, loc))
 	}
 	slices.SortFunc(days, time.Time.Compare)
 	days = slices.CompactFunc(days, time.Time.Equal)
