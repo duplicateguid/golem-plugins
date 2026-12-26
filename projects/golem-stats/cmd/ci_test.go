@@ -57,6 +57,34 @@ func TestCI(t *testing.T) {
 	}
 }
 
+func TestActionsRepo(t *testing.T) {
+	const repository = "Acme/Shop"
+	const onHost = "git.acme.io/acme/shop"
+	const onGitHub = "github.com/acme/shop"
+	tests := []struct {
+		name   string
+		server string
+		want   string
+	}{
+		{name: "host", server: "https://Git.Acme.io", want: onHost},
+		{name: "host with a port", server: "https://git.acme.io:8443", want: onHost},
+		{name: "no server", server: "", want: onGitHub},
+		{name: "port without a host", server: "https://:8443", want: onGitHub},
+		{name: "not a URL", server: "://", want: onGitHub},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			env := map[string]string{envRepository: repository, envServerURL: tt.server}
+			a := newApp()
+			a.getenv = func(name string) string { return env[name] }
+			got, err := a.actionsRepo()
+			if err != nil || got != tt.want {
+				t.Errorf("actionsRepo() = %q, %v, want %q", got, err, tt.want)
+			}
+		})
+	}
+}
+
 func TestCIErrors(t *testing.T) {
 	dir := t.TempDir()
 	missing := filepath.Join(dir, "missing")

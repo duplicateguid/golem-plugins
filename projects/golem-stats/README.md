@@ -69,13 +69,23 @@ api project               25.6s
 ### `gol stats ci`
 
 Keeps how long the GitHub Actions runs of a repository and their jobs took, and
-draws the history as an SVG for the README. Golem's `golem-stats.yaml` reusable
-workflow runs it, so you only need it yourself for a workflow of your own.
+draws the history as an SVG for the README. It also keeps what the security scans
+of those runs found. Golem's `golem-stats.yaml` reusable workflow runs it, so you
+only need it yourself for a workflow of your own.
 
 ```bash
 gol stats ci --dir stats < runs.json   # add runs, draw the card again
+gol stats ci --dir stats --scans scans --golem-file .golem.yaml < runs.json
 gol stats ci --dir stats --list        # id and attempt of the saved runs
 ```
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--dir` | | Directory that holds the files. Required. |
+| `--scans` | | Directory with the scan records of this run, as `gol validate security --record-dir` saves them. They are added to `scans.jsonl`. |
+| `--golem-file` | | Copy of the repository's `.golem.yaml`, which sets `stats.ci.detail`. A file that does not exist means `summary`. |
+| `--detail` | | `summary` or `full`. It wins over `--golem-file`. Anything else is a usage error, and nothing is written. |
+| `--list` | `false` | Print the id and attempt of the saved runs, and change nothing. |
 
 It reads the runs from standard input, one JSON object after the other:
 
@@ -89,9 +99,41 @@ skipped or have not ended are left out. A run that was saved before is replaced,
 so a rerun counts once. `GITHUB_REPOSITORY` and `GITHUB_SERVER_URL`, which GitHub
 Actions sets, name the repository.
 
+#### What is kept of the scans
+
+The directory often ends up in a branch that everybody who can read the
+repository can read, so how much of a scan is kept is up to the repository:
+
+```yaml
+# .golem.yaml
+stats:
+  ci:
+    detail: full # or summary, the default
+```
+
+| Detail | Kept in `scans.jsonl` |
+| --- | --- |
+| `summary` | Per target: its name, kind and how it was scanned, the number of packages, the findings by severity and how many have a fix. |
+| `full` | The same, plus every finding: its id, severity, package, versions and package type. This publishes the names of vulnerable packages. |
+
+- `summary` is used when nothing says otherwise: no `--detail`, and no
+  `--golem-file`, no such file or no key in it. It is also used, with a warning,
+  when the file cannot be read, is not valid YAML or names another level.
+- Every save applies the level to the whole file, with or without `--scans`.
+  Going back to `summary` therefore removes the findings that `full` kept
+  earlier, and leaving out the flags removes them too. It cannot take back what
+  others have already fetched, or what the host still holds of replaced commits.
+- `scans.jsonl` is written again from the fields this version of the plugin
+  knows. A field that a newer `gol` added, and a line with another `schema` or
+  that cannot be read, is not kept at either level.
+- A record of `--scans` gets `source` `ci`, the repository, and the run id and
+  attempt from `GITHUB_RUN_ID` and `GITHUB_RUN_ATTEMPT`. A rerun replaces what
+  was saved of its run. A record that names another repository is left out.
+
 | File in `--dir` | What it is |
 | --- | --- |
 | `runs.jsonl` | The latest 2000 runs, in the format of [the files](#the-files) with `source` `ci` and the extra fields `id`, `attempt` and `trigger` (`main` or `pr`). The steps of a run are its jobs. |
+| `scans.jsonl` | The latest 500 security scans, at the level above. It is only there once a scan was saved. |
 | `stats.svg` | The card, with Golem's logo in the corner: the last 30 days, the latest 40 runs, and the jobs that are slowest and fail most. It follows the light or dark mode of the viewer. |
 
 ### Exit codes
