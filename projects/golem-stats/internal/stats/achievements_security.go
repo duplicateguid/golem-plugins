@@ -113,12 +113,22 @@ func openCounts(s Scan) Counts {
 	return c
 }
 
+// cleanSweepAchievement is earned once nothing critical or high is open, which
+// the latest scan of every target tells, as the security section counts it. One
+// clean scan does not earn it while another target still has one open.
 func cleanSweepAchievement(scans []Scan) Achievement {
-	a := securityAchievement(IDCleanSweep, "Clean sweep", "a scan with no critical or high")
+	a := securityAchievement(IDCleanSweep, "Clean sweep", "no critical or high open")
+	latest := map[targetKey]Counts{}
 	for _, s := range scans {
-		c := openCounts(s)
-		a.Now = fmt.Sprintf("latest scan %d critical or high", c.Critical+c.High)
-		if c.Critical+c.High == 0 {
+		for _, t := range s.Targets {
+			latest[targetKey{s.Repo, t.Kind, t.Name}] = t.Counts
+		}
+		bad := 0
+		for _, c := range latest {
+			bad += c.Critical + c.High
+		}
+		a.Now = fmt.Sprintf("%d critical or high open", bad)
+		if bad == 0 {
 			a.Progress = 1
 		}
 	}
@@ -271,7 +281,7 @@ func fullyCoveredAchievement(scans []Scan, runs []Run, loc *time.Location) Achie
 		}
 	}
 	a := securityAchievement(IDFullyCovered, "Fully covered", "a week's images all scanned")
-	a.Now = fmt.Sprintf("best %d of %s", best.Scanned(), plural(best.Images, "image", "images"))
+	a.Now = fmt.Sprintf("best %d of %s", best.Scanned(), NounImage.Count(best.Images))
 	a.Progress = best.Share()
 	return a
 }
