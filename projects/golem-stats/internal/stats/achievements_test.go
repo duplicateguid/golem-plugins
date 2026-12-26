@@ -9,9 +9,9 @@ import (
 )
 
 const (
-	day    = 24 * 60 * 60
-	noon   = 12 * 60 * 60
-	commit = "abc1234"
+	daySeconds = 24 * 60 * 60
+	noon       = 12 * 60 * 60
+	commit     = "abc1234"
 )
 
 func on(r Run, commit, gol string) Run {
@@ -32,7 +32,7 @@ func commits(n int, result string) []Run {
 func daily(days ...int) []Run {
 	out := make([]Run, len(days))
 	for i, d := range days {
-		out[i] = ended("build", Passed, d*day+noon, 1)
+		out[i] = ended("build", Passed, d*daySeconds+noon, 1)
 	}
 	return out
 }
