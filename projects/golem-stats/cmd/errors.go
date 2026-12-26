@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"errors"
 	"io"
 
@@ -13,6 +14,10 @@ import (
 // every line and appends a full stop, which corrupts repository names, paths and
 // commands meant to be copied.
 func renderError(w io.Writer, styles fang.Styles, err error) {
+	// Whoever pressed Ctrl+C knows why the command ended.
+	if errors.Is(err, context.Canceled) {
+		return
+	}
 	say(w, "%s", styles.ErrorHeader.String())
 	say(w, "%s", styles.ErrorText.UnsetTransform().Render(err.Error()))
 	say(w, "")

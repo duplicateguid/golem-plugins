@@ -24,7 +24,7 @@ examples:
     - "gol stats ci --dir stats < runs.json"
 subcommands:
     - name: achievements
-      description: Show every achievement, its tier and how far it has come (--all, --days, --icons)
+      description: Show every achievement, its tier and how far it has come (--all, --days, --icons, --images)
     - name: ci
       description: Save the times and scans of GitHub Actions runs and draw them as an SVG (--dir, --scans, --golem-file, --detail, --card, --list)
     - name: security

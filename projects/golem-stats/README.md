@@ -178,8 +178,10 @@ different repositories cannot be compared.
 **Achievements** look at everything that was saved, whatever `--days` says. Each
 shows the tier it reached and, with a bar, how far it has come towards the next
 one. Each has a symbol of its own, in the colour of its tier or muted before it
-is earned, and a `✓` marks an earned one. Those about single findings are left out when no scan keeps
-findings, and Polyglot is only there with `--all`.
+is earned, and a `✓` marks an earned one. `gol stats achievements` shows the badge
+itself [where the terminal can](#gol-stats-achievements). Those about single
+findings are left out when no scan keeps findings, and Polyglot is only there with
+`--all`.
 
 ### `gol stats security`
 
@@ -204,6 +206,7 @@ Prints every achievement as `gol stats` does, by itself.
 ```bash
 gol stats achievements        # this repository
 gol stats achievements --all  # every repository on this machine
+gol stats achievements --images never  # symbols in every terminal
 gol stats achievements --icons badges  # write every badge into badges/
 ```
 
@@ -212,6 +215,25 @@ gol stats achievements --icons badges  # write every badge into badges/
 | `--all` | `false` | Cover every repository on this machine: each achievement is the best that one repository has, and Polyglot is added. |
 | `--days` | `30` | Accepted as `gol stats` has it, but it changes nothing: achievements look at everything that was saved. A negative number is still a usage error. |
 | `--icons` | | Write the badge of every achievement in every state as an SVG file into this directory, and print nothing else of the section. |
+| `--images` | `auto` | Show the badges as images: `auto` where the terminal can, `always` or `never`. It changes nothing with `--icons`. |
+
+In a terminal that can draw images, each achievement takes two lines, with its
+badge in front of them in place of the symbol. That is so in kitty, Ghostty,
+WezTerm, iTerm2 and Konsole.
+
+- `auto` asks the terminal with the query of the
+  [kitty graphics protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/).
+  iTerm2 and WezTerm are also known by name and get
+  [iTerm2's protocol](https://iterm2.com/documentation-images.html) when they do
+  not answer it.
+- `auto` draws the symbols when it is not sure: when the output is not a terminal,
+  in tmux, screen and Zellij, in the terminals of editors, in CI, with `TERM` empty
+  or `dumb`, on Windows, and when the terminal does not reply within two seconds.
+- `always` sends images without asking, also into a file or a pipe. What cannot
+  draw them shows a gap, or text that makes no sense.
+
+`gol stats` itself always draws the symbols, and `--json` does not depend on the
+terminal.
 
 With `--icons` the directory is created when it is missing, and files of the same
 name are overwritten. Every achievement is written, whatever was saved, also those
@@ -519,6 +541,7 @@ Set `save-stats: false` in Golem's `config.yaml` to stop saving runs.
 | `cmd/` | The cobra/fang command tree, the report it draws and its JSON. |
 | `internal/stats` | Reads the files, names the repository, adds up the runs. |
 | `internal/stats/glyphs.go` | The icon and the terminal symbol of each achievement; see [ATTRIBUTIONS.md](ATTRIBUTIONS.md). |
+| `internal/stats/raster.go` | Draws a badge as a PNG for terminals, with [oksvg](https://github.com/srwiley/oksvg). |
 | `internal/palette` | The colours of Golem's own output. |
 | `internal/ident` | The host CLI's names. |
 

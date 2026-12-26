@@ -17,13 +17,15 @@ import (
 const achievementDaysUsage = "Has no effect: achievements look at everything that was saved"
 
 const (
-	flagIcons = "icons"
+	flagIcons  = "icons"
+	flagImages = "images"
 	// iconEarned names the badge of an earned achievement without tiers.
 	iconEarned = "earned"
 )
 
 func newAchievementsCmd(a *app) *cobra.Command {
-	var icons string
+	var icons, images string
+	var badges *badgeImages
 	cmd := newSectionCmd(a, &cobra.Command{
 		Use:   "achievements",
 		Short: "Show every achievement, its tier and how far it has come",
@@ -32,21 +34,36 @@ symbol in the colour of its tier, and a check mark once it is earned.
 
 Achievements look at every saved run and security scan.
 
+A terminal that can draw images, such as kitty, Ghostty, WezTerm, iTerm2 or
+Konsole, shows the badges themselves. --images auto asks the terminal and draws
+the symbols when it is not sure. always draws images without asking, and never
+draws the symbols.
+
 With --icons it writes the badge of every achievement in every state as an SVG
 file instead, whatever was saved.`,
 		Example: `  gol stats achievements
   gol stats achievements --all   # every repository on this machine
+  gol stats achievements --images never   # symbols in every terminal
   gol stats achievements --icons badges   # write every badge into badges/`,
 	}, achievementDaysUsage, func(v *view, runs []stats.Run, scans []stats.Scan, opts sectionOptions) {
+		v.badges = badges
 		v.achievementSection(stats.CollectAchievements(runs, scans, v.loc, opts.all))
 	})
 	cmd.Flags().StringVar(&icons, flagIcons, "", "Write every badge as an SVG file into this directory")
+	cmd.Flags().StringVar(&images, flagImages, imagesAuto, "Show the badges as images: auto, always or never")
 	section := cmd.RunE
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		if !cmd.Flags().Changed(flagIcons) {
-			return section(cmd, args)
+		if err := checkImages(images); err != nil {
+			return err
 		}
-		return exportIcons(cmd, icons)
+		if cmd.Flags().Changed(flagIcons) {
+			return exportIcons(cmd, icons)
+		}
+		var err error
+		if badges, err = a.badgeImages(images); err != nil {
+			return err
+		}
+		return section(cmd, args)
 	}
 	return cmd
 }
