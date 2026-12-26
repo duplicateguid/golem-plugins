@@ -311,3 +311,36 @@ func TestCIScansErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestCICard(t *testing.T) {
+	const (
+		row     = ">Security<"
+		section = ">Reliability and time<"
+	)
+	tests := []struct {
+		name string
+		args []string
+		full bool
+	}{
+		{name: "default"},
+		{name: "flag", args: []string{"--card", "full"}, full: true},
+		{name: "file", args: []string{"--golem-file", golemFile(t, "stats: {ci: {card: full}}")}, full: true},
+		{name: "flag wins over the file", args: []string{"--card", "summary", "--golem-file", golemFile(t, "stats: {ci: {card: full}}")}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			args := append([]string{"--dir", dir, "--scans", scanDir(t, "web")}, tt.args...)
+			if out, err := runCI(actionsEnv(), oneCIRun, args...); err != nil {
+				t.Fatalf("save = %q, %v", out, err)
+			}
+			card, err := os.ReadFile(filepath.Join(dir, stats.CICardFile))
+			if err != nil || !strings.Contains(string(card), row) {
+				t.Fatalf("card = %s, %v", card, err)
+			}
+			if got := strings.Contains(string(card), section); got != tt.full {
+				t.Errorf("full = %v, want %v", got, tt.full)
+			}
+		})
+	}
+}

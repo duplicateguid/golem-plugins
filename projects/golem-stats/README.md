@@ -226,8 +226,13 @@ stats:
 
 | `card` | What `stats.svg` draws |
 | --- | --- |
-| `summary` (default) | A shorter picture: the runs, and one security row with the open findings by severity, how many have a fix and the age of the last scan. |
-| `full` | Every section of `gol stats`, `gol stats security` and `gol stats achievements`. With `detail: summary`, the sections that need the list of findings are left out. |
+| `summary` (default) | The builds of the last 30 days, the latest 40 runs, the three jobs that are slowest and that fail most, and every achievement as its badge with its name and the tier or progress. With scans, a security row too: the open findings by severity (negligible and unknown together as `other`), how many have a fix and the age of the last scan. |
+| `full` | The same, with five jobs in each list and the sections of `gol stats`: every security stat (with scans), the reliability and time stats, and each achievement with what it is for and how far it has come. With `detail: summary`, the security stats that need the list of findings are left out. |
+
+Without scans the card has no security row, section or achievements. The
+achievements rate every saved run, and the other numbers the last 30 days. CI
+runs name no images, so the scan coverage is shown as not available. Times of day
+are those of the machine that draws the card, which is UTC on GitHub's runners.
 
 `gol` checks `.golem.yaml` strictly, so a file with a `stats` key needs `gol`
 1.18.0 or newer.
@@ -251,7 +256,7 @@ stats:
 | --- | --- |
 | `runs.jsonl` | The latest 2000 runs, in the format of [the files](#the-files) with `source` `ci` and the extra fields `id`, `attempt` and `trigger` (`main` or `pr`). The steps of a run are its jobs. |
 | `scans.jsonl` | The latest 500 security scans, at the `detail` above. It is only there once a scan was saved. |
-| `stats.svg` | The card, as `card` above asks, with Golem's logo in the corner: the last 30 days, the latest 40 runs, and the jobs that are slowest and fail most. It follows the light or dark mode of the viewer. |
+| `stats.svg` | The card, as `card` above describes, with Golem's logo in the corner. It is drawn from `runs.jsonl` and `scans.jsonl`, and follows the light or dark mode of the viewer. |
 
 ### Exit codes
 

@@ -171,13 +171,13 @@ func TestCard(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			card := Card(tt.runs, CardSummary, now)
+			card := Card(tt.runs, nil, CardSummary, now)
 			for _, want := range tt.want {
 				if !strings.Contains(card, want) {
 					t.Errorf("lacks %q:\n%s", want, card)
 				}
 			}
-			if got := strings.Count(card, "<circle"); got != tt.failed {
+			if got := strings.Count(card, `<circle class="bad"`); got != tt.failed {
 				t.Errorf("%d failed bars, want %d", got, tt.failed)
 			}
 			for _, part := range logoParts {
@@ -211,7 +211,7 @@ func TestJobNames(t *testing.T) {
 }
 
 func TestSaveCIErrors(t *testing.T) {
-	for _, name := range []string{CIRunsFile, CICardFile} {
+	for _, name := range []string{CIRunsFile, CIScansFile, CICardFile} {
 		t.Run(name+" is a directory", func(t *testing.T) {
 			dir := t.TempDir()
 			if err := os.Mkdir(filepath.Join(dir, name), 0o700); err != nil {
