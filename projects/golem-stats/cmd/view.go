@@ -60,7 +60,7 @@ func (v *view) repo(runs, history []stats.Run, period string) {
 	v.totals(s, "typical "+s.Main)
 	v.recent(s.Main, stats.OfCommand(runs, s.Main))
 	v.work(s)
-	v.achievements(stats.Achievements(history))
+	v.achievements(stats.Achievements(history, time.Local))
 }
 
 // all draws the report over every repository.
