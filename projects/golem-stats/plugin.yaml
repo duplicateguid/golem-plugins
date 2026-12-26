@@ -21,7 +21,7 @@ examples:
     - "gol stats ci --dir stats < runs.json"
 subcommands:
     - name: ci
-      description: Save the times and scans of GitHub Actions runs and draw them as an SVG (--dir, --scans, --golem-file, --detail, --list)
+      description: Save the times and scans of GitHub Actions runs and draw them as an SVG (--dir, --scans, --golem-file, --detail, --card, --list)
     - name: show
       description: Show the stats of this repository, or of all with --all (--days, --clear)
       default: true

@@ -22,11 +22,12 @@ const (
 	flagScans     = "scans"
 	flagGolemFile = "golem-file"
 	flagDetail    = "detail"
+	flagCard      = "card"
 )
 
 type ciOptions struct {
-	dir, scans, golemFile, detail string
-	list                          bool
+	dir, scans, golemFile, detail, card string
+	list                                bool
 }
 
 func newCICmd(a *app) *cobra.Command {
@@ -46,10 +47,16 @@ the directory, and stats.svg is drawn again. Golem's golem-stats.yaml reusable
 workflow runs this and keeps the directory in a branch.
 
 --scans adds the security scans that gol validate security saved with
---record-dir to scans.jsonl. How much of a scan is kept is stats.ci.detail of the
-.golem.yaml named by --golem-file, or --detail: summary, the default, keeps the
-counts, and full keeps the ids and packages of the findings too. Every save
-applies it to the whole file, so summary removes what full kept earlier.
+--record-dir to scans.jsonl. The .golem.yaml named by --golem-file sets two
+things, and --detail and --card win over it.
+
+stats.ci.detail is how much of a scan is kept: full, the default, keeps the
+counts and the ids and packages of the findings, and summary keeps the counts
+only, for a smaller file. Every save applies it to the whole file, so summary
+removes what full kept earlier.
+
+stats.ci.card is what stats.svg draws: summary, the default, for a short picture,
+or full for every section of the stats.
 
 --list prints the runs that are already saved instead, one per line: the id, a
 tab and the attempt.`,
@@ -70,8 +77,9 @@ tab and the attempt.`,
 	flags := cmd.Flags()
 	flags.StringVar(&opts.dir, flagDir, "", "Directory that holds the files (required)")
 	flags.StringVar(&opts.scans, flagScans, "", "Directory with the scan records to add to scans.jsonl")
-	flags.StringVar(&opts.golemFile, flagGolemFile, "", "Copy of the .golem.yaml that sets stats.ci.detail")
-	flags.StringVar(&opts.detail, flagDetail, "", "What to keep of scans, summary or full; wins over --golem-file")
+	flags.StringVar(&opts.golemFile, flagGolemFile, "", "Copy of the .golem.yaml that sets stats.ci")
+	flags.StringVar(&opts.detail, flagDetail, "", "What to keep of scans, full or summary; wins over --golem-file")
+	flags.StringVar(&opts.card, flagCard, "", "What the SVG draws, summary or full; wins over --golem-file")
 	flags.BoolVar(&opts.list, "list", false, "Print the id and attempt of the saved runs, and change nothing")
 	return cmd
 }
@@ -88,7 +96,7 @@ func listCI(out io.Writer, dir string) error {
 }
 
 func (a *app) saveCI(cmd *cobra.Command, opts ciOptions) error {
-	detail, err := ciDetail(cmd, opts)
+	settings, err := ciSettings(cmd, opts)
 	if err != nil {
 		return err
 	}
@@ -103,34 +111,52 @@ func (a *app) saveCI(cmd *cobra.Command, opts ciOptions) error {
 	out := cmd.OutOrStdout()
 	// The scans go first, so that nothing else is written when findings that
 	// must be removed cannot be.
-	if err := a.saveCIScans(out, opts, repo, detail); err != nil {
+	if err := a.saveCIScans(out, opts, repo, settings.Detail); err != nil {
 		return err
 	}
-	if err := stats.SaveCI(opts.dir, runs, a.now()); err != nil {
+	if err := stats.SaveCI(opts.dir, runs, settings.Card, a.now()); err != nil {
 		return err
 	}
 	say(out, "Runs saved: %d.", len(runs))
 	return nil
 }
 
-// ciDetail is how much of the scans is kept: what --detail says, or else the
-// file of --golem-file. Whatever is unclear in the file keeps the summary.
-func ciDetail(cmd *cobra.Command, opts ciOptions) (stats.CIDetail, error) {
-	if cmd.Flags().Changed(flagDetail) {
-		detail, err := stats.ParseCIDetail(opts.detail)
-		if err != nil {
-			return detail, exitError{fmt.Errorf("--%s: %w", flagDetail, err), errUsage}
-		}
-		return detail, nil
+// ciSettings is what is kept and drawn: what --detail and --card say, or else
+// the file of --golem-file, or else the defaults.
+func ciSettings(cmd *cobra.Command, opts ciOptions) (stats.CIOptions, error) {
+	file := stats.DefaultCIOptions()
+	var detailErr, cardErr error
+	if opts.golemFile != "" {
+		file, detailErr, cardErr = stats.ReadCIOptions(opts.golemFile)
 	}
-	if opts.golemFile == "" {
-		return stats.DetailSummary, nil
-	}
-	detail, err := stats.ReadCIDetail(opts.golemFile)
+	detail, err := ciSetting(cmd, flagDetail, opts.detail, stats.ParseCIDetail, file.Detail, detailErr)
 	if err != nil {
-		say(cmd.ErrOrStderr(), "Warning: %v. Keeping the %s only.", err, detail)
+		return stats.CIOptions{}, err
 	}
-	return detail, nil
+	card, err := ciSetting(cmd, flagCard, opts.card, stats.ParseCICard, file.Card, cardErr)
+	if err != nil {
+		return stats.CIOptions{}, err
+	}
+	return stats.CIOptions{Detail: detail, Card: card}, nil
+}
+
+// ciSetting is one setting: value when the flag is given, or else fromFile.
+// fileErr is why the file could not be used, which only warns, and only when the
+// file has the say.
+func ciSetting[T ~string](
+	cmd *cobra.Command, flag, value string, parse func(string) (T, error), fromFile T, fileErr error,
+) (T, error) {
+	if cmd.Flags().Changed(flag) {
+		v, err := parse(value)
+		if err != nil {
+			return v, exitError{fmt.Errorf("--%s: %w", flag, err), errUsage}
+		}
+		return v, nil
+	}
+	if fileErr != nil {
+		say(cmd.ErrOrStderr(), "Warning: %v. Using the default %s: %s.", fileErr, flag, fromFile)
+	}
+	return fromFile, nil
 }
 
 // actionsRepo names the repository of the workflow, as the repo field does.

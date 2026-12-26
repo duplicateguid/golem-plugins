@@ -74,7 +74,10 @@ func (c *card) bar(class string, x, y, w, h float64) {
 // Card draws the CI runs of a repository as an SVG picture for its README, in
 // the look of gol stats. runs are ordered oldest first. The colours follow the
 // light or dark mode of whoever looks at it.
-func Card(runs []Run, now time.Time) string {
+//
+// The second argument is what stats.ci.card asks for. CardSummary and CardFull
+// are drawn alike.
+func Card(runs []Run, _ CICard, now time.Time) string {
 	recent := Since(runs, now.AddDate(0, 0, -cardDays))
 	s := Summarize(recent)
 	repo := ""
