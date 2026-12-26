@@ -6,7 +6,7 @@ security scans found.
 
 The numbers come from the runs that `gol` saves on this machine, which it does
 from version 1.5.0 on, and from the security scans that `gol validate security`
-saves, which it does from version 1.17.0 on. The plugin only reads those files,
+saves, which it does from version 1.18.0 on. The plugin only reads those files,
 and deletes them with `--clear`. Without the plugin, `gol` still uses them to show how long a build
 has left.
 
@@ -229,6 +229,8 @@ WezTerm, iTerm2 and Konsole.
 - `auto` draws the symbols when it is not sure: when the output is not a terminal,
   in tmux, screen and Zellij, in the terminals of editors, in CI, with `TERM` empty
   or `dumb`, on Windows, and when the terminal does not reply within two seconds.
+  A terminal that replies later than that, for example over a slow connection, can
+  leave its reply in the input of the shell. Use `--images never` there.
 - `always` sends images without asking, also into a file or a pipe. What cannot
   draw them shows a gap, or text that makes no sense.
 

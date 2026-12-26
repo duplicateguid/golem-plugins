@@ -14,7 +14,7 @@ type sectionOptions struct {
 }
 
 // sectionDrawer draws a section from the whole history of runs and scans.
-type sectionDrawer func(v *view, runs []stats.Run, scans []stats.Scan, opts sectionOptions)
+type sectionDrawer func(v *view, runs []stats.Run, scans []stats.Scan, opts sectionOptions) error
 
 // newSectionCmd completes cmd into a command that prints one section.
 func newSectionCmd(a *app, cmd *cobra.Command, daysHelp string, draw sectionDrawer) *cobra.Command {
@@ -30,7 +30,9 @@ func newSectionCmd(a *app, cmd *cobra.Command, daysHelp string, draw sectionDraw
 			return err
 		}
 		v := a.newView()
-		draw(v, runs, scans, opts)
+		if err := draw(v, runs, scans, opts); err != nil {
+			return err
+		}
 		v.print(cmd.OutOrStdout())
 		return nil
 	}

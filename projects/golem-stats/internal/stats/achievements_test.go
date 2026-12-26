@@ -149,6 +149,14 @@ func TestAchievements(t *testing.T) {
 	}
 }
 
+// A saved version reaches the terminal without what could control it.
+func TestUpToDateDropsUnprintableCharacters(t *testing.T) {
+	runs := []Run{on(ended("build", Passed, 0, 1), "", "1.0.0\x1b[2J\n")}
+	if a := find(t, Achievements(runs, time.UTC), IDUpToDate); a.Now != "on 1.0.0[2J" {
+		t.Errorf("now = %q", a.Now)
+	}
+}
+
 func TestAchievementHoursFollowTheZone(t *testing.T) {
 	runs := []Run{ended("build", Passed, noon, 1)}
 	zone := time.FixedZone("test", 13*60*60)

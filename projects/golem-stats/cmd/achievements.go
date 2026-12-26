@@ -25,7 +25,6 @@ const (
 
 func newAchievementsCmd(a *app) *cobra.Command {
 	var icons, images string
-	var badges *badgeImages
 	cmd := newSectionCmd(a, &cobra.Command{
 		Use:   "achievements",
 		Short: "Show every achievement, its tier and how far it has come",
@@ -45,9 +44,13 @@ file instead, whatever was saved.`,
   gol stats achievements --all   # every repository on this machine
   gol stats achievements --images never   # symbols in every terminal
   gol stats achievements --icons badges   # write every badge into badges/`,
-	}, achievementDaysUsage, func(v *view, runs []stats.Run, scans []stats.Scan, opts sectionOptions) {
-		v.badges = badges
+	}, achievementDaysUsage, func(v *view, runs []stats.Run, scans []stats.Scan, opts sectionOptions) (err error) {
+		// The terminal is asked only once everything else went well.
+		if v.badges, err = a.badgeImages(images); err != nil {
+			return err
+		}
 		v.achievementSection(stats.CollectAchievements(runs, scans, v.loc, opts.all))
+		return nil
 	})
 	cmd.Flags().StringVar(&icons, flagIcons, "", "Write every badge as an SVG file into this directory")
 	cmd.Flags().StringVar(&images, flagImages, imagesAuto, "Show the badges as images: auto, always or never")
@@ -58,10 +61,6 @@ file instead, whatever was saved.`,
 		}
 		if cmd.Flags().Changed(flagIcons) {
 			return exportIcons(cmd, icons)
-		}
-		var err error
-		if badges, err = a.badgeImages(images); err != nil {
-			return err
 		}
 		return section(cmd, args)
 	}

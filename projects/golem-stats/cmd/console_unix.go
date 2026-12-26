@@ -86,6 +86,11 @@ func (t *tty) resend(input []byte) bool {
 	send := func(pid int, s syscall.Signal) {
 		interrupted = interrupted || s == unix.SIGINT
 		_ = unix.Kill(pid, s)
+		// signal.Stop does not give SIGTSTP its default action back, so it
+		// stops the others but not this process.
+		if s == unix.SIGTSTP {
+			_ = unix.Kill(unix.Getpid(), unix.SIGSTOP)
+		}
 	}
 	for key, s := range map[int]syscall.Signal{
 		unix.VINTR: unix.SIGINT, unix.VQUIT: unix.SIGQUIT, unix.VSUSP: unix.SIGTSTP,
