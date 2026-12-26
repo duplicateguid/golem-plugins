@@ -62,12 +62,24 @@ func exitCode(err error) int {
 type app struct {
 	getenv func(string) string
 	now    func() time.Time
+	// loc is where times of day and days are counted.
+	loc *time.Location
 	// terminal is the width of the terminal stdout is, or 0, and whether its
 	// background is dark.
 	terminal func() (width int, dark bool)
+	// toTerminal reports whether stdout is a terminal.
+	toTerminal func() bool
+	// openConsole opens the terminal of the process, whatever stdin is.
+	openConsole func() (console, error)
 }
 
-func newApp() *app { return &app{getenv: os.Getenv, now: time.Now, terminal: stdoutTerminal} }
+func newApp() *app {
+	return &app{
+		getenv: os.Getenv, now: time.Now, loc: time.Local, terminal: stdoutTerminal,
+		toTerminal:  func() bool { return term.IsTerminal(int(os.Stdout.Fd())) },
+		openConsole: openConsole,
+	}
+}
 
 func stdoutTerminal() (width int, dark bool) {
 	w, _, err := term.GetSize(int(os.Stdout.Fd()))
@@ -150,7 +162,7 @@ func newRootCmd(a *app) *cobra.Command {
 	}
 	root.SetFlagErrorFunc(func(_ *cobra.Command, err error) error { return exitError{err, errUsage} })
 	addHostFlags(root)
-	root.AddCommand(newShowCmd(a), newCICmd(a))
+	root.AddCommand(newShowCmd(a), newSecurityCmd(a), newAchievementsCmd(a), newCICmd(a))
 	return root
 }
 

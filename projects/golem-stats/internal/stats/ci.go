@@ -18,8 +18,12 @@ const (
 	// CIRunsFile and CICardFile are the files kept for a repository's CI runs.
 	CIRunsFile = "runs.jsonl"
 	CICardFile = "stats.svg"
-	// maxCIRuns limits the history, which a branch of the repository holds.
-	maxCIRuns = 2000
+	// CIScansFile holds the security scans of a repository's CI runs.
+	CIScansFile = "scans.jsonl"
+	// maxCIRuns and maxCIScans limit the history, which a branch of the
+	// repository holds.
+	maxCIRuns  = 2000
+	maxCIScans = 500
 	// ciCommand is the command under which CI runs are saved.
 	ciCommand = "ci"
 )
@@ -141,11 +145,16 @@ func LoadCI(dir string) ([]Run, error) {
 	return parse(data), err
 }
 
-// SaveCI adds CI runs to the files in dir and draws the card again. A run that
-// was saved before is replaced.
-func SaveCI(dir string, add []Run, now time.Time) error {
+// SaveCI adds CI runs to the files in dir and draws the card again from them
+// and from the scans in dir, with what content asks for. A run that was saved
+// before is replaced.
+func SaveCI(dir string, add []Run, content CICard, now time.Time) error {
 	path := filepath.Join(dir, CIRunsFile)
 	runs, err := LoadCI(dir)
+	if err != nil {
+		return err
+	}
+	scans, err := LoadScanFile(filepath.Join(dir, CIScansFile))
 	if err != nil {
 		return err
 	}
@@ -158,9 +167,20 @@ func SaveCI(dir string, add []Run, now time.Time) error {
 	slices.SortStableFunc(runs, func(a, b Run) int { return cmp.Or(a.At.Compare(b.At), cmp.Compare(a.ID, b.ID)) })
 	runs = runs[max(0, len(runs)-maxCIRuns):]
 
+	if err := writeLines(path, runs); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(dir, CICardFile), []byte(Card(runs, scans, content, now)), 0o644); err != nil {
+		return fmt.Errorf("failed to save the card: %w", err)
+	}
+	return nil
+}
+
+// writeLines replaces the file at path with one line of JSON for each item.
+func writeLines[T any](path string, items []T) error {
 	var lines []byte
-	for _, r := range runs {
-		line, err := json.Marshal(r)
+	for _, item := range items {
+		line, err := json.Marshal(item)
 		if err != nil {
 			return fmt.Errorf("failed to encode stats: %w", err)
 		}
@@ -169,8 +189,78 @@ func SaveCI(dir string, add []Run, now time.Time) error {
 	if err := os.WriteFile(path, lines, 0o644); err != nil {
 		return fmt.Errorf("failed to save stats: %w", err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, CICardFile), []byte(Card(runs, now)), 0o644); err != nil {
-		return fmt.Errorf("failed to save the card: %w", err)
-	}
 	return nil
+}
+
+// ActionsRun names the GitHub Actions run that scans are saved for.
+type ActionsRun struct {
+	Repo    string
+	ID      string
+	Attempt int
+}
+
+// ReadRunScans reads the scan records that gol saved in dir and marks them as
+// those of run. Records of another repository are left out and counted, because
+// saving them would publish its scans with this one's.
+func ReadRunScans(dir string, run ActionsRun) (scans []Scan, others int, err error) {
+	all, err := LoadAllScans(dir)
+	if err != nil {
+		return nil, 0, err
+	}
+	for _, s := range all {
+		if !run.isOfRepo(s) {
+			others++
+			continue
+		}
+		s.Repo, s.Source, s.ID, s.Attempt = run.Repo, SourceCI, run.ID, run.Attempt
+		scans = append(scans, s)
+	}
+	return scans, others, nil
+}
+
+// isOfRepo reports whether s is a scan of the repository of the run. The job
+// that scans in CI has no checkout, and gol then names the repository after the
+// directory it ran in.
+func (r ActionsRun) isOfRepo(s Scan) bool {
+	return s.Repo == r.Repo || s.Source == SourceCI && filepath.IsAbs(s.Repo)
+}
+
+// SaveCIScans adds scans to the scan file in dir, replacing what was saved of
+// the same run before, and keeps the latest ones. At any detail but DetailFull
+// no record keeps its findings, including those saved earlier.
+//
+// The file is written again from the fields this package knows, so other fields
+// of a record and lines that cannot be read are gone. Without a file and with
+// nothing to add, no file is made.
+func SaveCIScans(dir string, add []Scan, detail CIDetail) error {
+	path := filepath.Join(dir, CIScansFile)
+	data, err := read(path)
+	if err != nil {
+		return err
+	}
+	if len(data) == 0 && len(add) == 0 {
+		return nil
+	}
+	added := map[string]bool{}
+	for _, s := range add {
+		added[s.ID] = true
+	}
+	scans := slices.DeleteFunc(parseScans(data), func(s Scan) bool { return added[s.ID] })
+	scans = append(scans, add...)
+	slices.SortStableFunc(scans, compareScans)
+	scans = scans[max(0, len(scans)-maxCIScans):]
+	if detail != DetailFull {
+		dropFindings(scans)
+	}
+	return writeLines(path, scans)
+}
+
+// dropFindings removes the findings of every target, and leaves the counts.
+func dropFindings(scans []Scan) {
+	for i := range scans {
+		scans[i].Targets = slices.Clone(scans[i].Targets)
+		for j := range scans[i].Targets {
+			scans[i].Targets[j].Findings = nil
+		}
+	}
 }

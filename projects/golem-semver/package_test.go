@@ -152,6 +152,21 @@ func TestPackagePluginAssets(t *testing.T) {
 	t.Run("stamped version", func(t *testing.T) { assertStampedVersion(t, binaries[linuxAMD64], version) })
 }
 
+// The stats plugin copies icons whose licence has to go where they go. The
+// semver plugin has no attributions, and assertPackage counts its files.
+func TestPackagePluginShipsAttributions(t *testing.T) {
+	const attributions = "ATTRIBUTIONS.md"
+	dir := t.TempDir()
+	if out, err := runPackage(t, dir, linuxAMD64, "stats"); err != nil {
+		t.Fatalf("packaging: %v\n%s", err, out)
+	}
+	_, contents := readArchive(t, filepath.Join(dir, "golem-plugin-stats-linux-amd64.tar.gz"))
+	want := readFile(t, filepath.Join(workspaceRoot, "projects", "golem-stats", attributions))
+	if got := contents[attributions]; !bytes.Equal(got, want) {
+		t.Errorf("the package holds %d bytes of %s, want the project's %d", len(got), attributions, len(want))
+	}
+}
+
 // downloadFrom is a gh that lists one release of version and downloads its
 // assets from dir.
 func downloadFrom(dir, version string) func(string, ...string) (string, error) {

@@ -1,12 +1,13 @@
 apiVersion: golem.udit.ca/v2
 name: stats
-version: 1.2.0
+version: 1.3.0
 shortDescription: "Show how long builds take and how often they pass"
 longDescription: |
     Shows how long the builds, deploys and tests of a repository take, how often
     they pass, and what is slowest or fails most. The numbers come from the runs
     that Golem 1.5.0 and newer save on this machine. In GitHub Actions, it keeps
-    the times of the runs and draws them as an SVG for the README.
+    the times and security scans of the runs and draws them as an SVG for the
+    README.
 author: golem-team
 homepage: https://github.com/duplicateguid/golem-plugins
 golemMajor: 1
@@ -16,13 +17,20 @@ examples:
     - "gol stats"
     - "gol stats --all"
     - "gol stats --days 7"
+    - "gol stats --json"
+    - "gol stats security"
+    - "gol stats achievements"
     - "gol stats --clear"
     - "gol stats ci --dir stats < runs.json"
 subcommands:
+    - name: achievements
+      description: Show every achievement, its tier and how far it has come (--all, --days, --icons, --images)
     - name: ci
-      description: Save the times of GitHub Actions runs and draw them as an SVG (--dir, --list)
+      description: Save the times and scans of GitHub Actions runs and draw them as an SVG (--dir, --scans, --golem-file, --detail, --card, --list)
+    - name: security
+      description: Show the security stats of this repository, or of all with --all (--all, --days)
     - name: show
-      description: Show the stats of this repository, or of all with --all (--days, --clear)
+      description: Show the stats of this repository, or of all with --all (--all, --days, --clear, --json, --no-icons)
       default: true
 command: ./bin/golem-stats
 hooks:
