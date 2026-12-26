@@ -127,8 +127,9 @@ and, for `semver` only:
 
 The plugin archive holds `plugin.yaml` (marked `prebuilt: true`, so installing it
 runs no build and needs neither Go nor Task), the binary under `bin/`,
-`README.md` and `Taskfile.yml`. `gol` checks it against the digest GitHub
-publishes for the asset. `task package` builds the same assets locally.
+`README.md`, `Taskfile.yml` and, when the plugin has one, `ATTRIBUTIONS.md`. `gol`
+checks it against the digest GitHub publishes for the asset. `task package` builds
+the same assets locally.
 
 `gol plugin install semver` takes the newest `projects/golem-semver/v*` release
 of `duplicateguid/golem-plugins`, so it works only once such a release is
