@@ -32,6 +32,7 @@ gol stats --days 7     # the last week
 gol stats --days 0     # everything that was saved
 gol stats security     # the security stats alone
 gol stats achievements # the achievements alone
+gol stats --json       # everything as JSON, for other programs
 gol stats --clear      # delete the runs and scans of this repository
 ```
 
@@ -40,6 +41,8 @@ gol stats --clear      # delete the runs and scans of this repository
 | `--all` | `false` | Cover every repository on this machine: the totals, and one line per repository with runs in the period. |
 | `--days` | `30` | Cover this many days, or everything with `0`. |
 | `--clear` | `false` | Delete the saved runs and security scans of this repository, or of all repositories with `--all`. This cannot be undone. |
+| `--json` | `false` | Print everything as one JSON object, described under [JSON](#json). It cannot be used with `--clear`. |
+| `--no-icons` | `false` | Leave the badges out of `--json`. Without `--json` it is a usage error. |
 
 `gol stats` is short for `gol stats show`, and `gol stats show --help` lists the
 flags.
@@ -127,7 +130,8 @@ Runs:
   passes.
 - **Flaky** counts how often a project, image, chart or step failed and then
   passed on the same commit. A CI run that passed on a later attempt is counted
-  apart. On a narrow terminal the list is below the others.
+  apart. On a narrow terminal the list is below the others. With `--all` the work
+  is named with its repository.
 
 Security, from what the latest scan of each target found, unless the period is
 named:
@@ -200,12 +204,24 @@ Prints every achievement as `gol stats` does, by itself.
 ```bash
 gol stats achievements        # this repository
 gol stats achievements --all  # every repository on this machine
+gol stats achievements --icons badges  # write every badge into badges/
 ```
 
 | Flag | Default | Description |
 | --- | --- | --- |
 | `--all` | `false` | Cover every repository on this machine: each achievement is the best that one repository has, and Polyglot is added. |
 | `--days` | `30` | Accepted as `gol stats` has it, but it changes nothing: achievements look at everything that was saved. A negative number is still a usage error. |
+| `--icons` | | Write the badge of every achievement in every state as an SVG file into this directory, and print nothing else of the section. |
+
+With `--icons` the directory is created when it is missing, and files of the same
+name are overwritten. Every achievement is written, whatever was saved, also those
+that are only listed with `--all` or with scans that keep findings:
+
+| File | The badge of |
+| --- | --- |
+| `<id>.svg` | An achievement that is not earned. |
+| `<id>-bronze.svg`, `<id>-silver.svg`, `<id>-gold.svg` | Each tier that an achievement with tiers has. |
+| `<id>-earned.svg` | An earned achievement without tiers. |
 
 ### `gol stats ci`
 
@@ -296,6 +312,191 @@ are those of the machine that draws the card, which is UTC on GitHub's runners.
 `0` success, `1` failure, `2` usage error (unknown flag, an argument, a negative
 `--days`, no `--dir`), `3` unknown subcommand when the binary is run directly.
 
+## JSON
+
+`gol stats --json` prints one object with everything `gol stats` prints, for
+other programs to read.
+
+```bash
+gol stats --json             # this repository, last 30 days
+gol stats --json --all       # every repository on this machine
+gol stats --json --days 0    # everything
+gol stats --json --no-icons  # without the badges
+```
+
+A [sample](cmd/testdata/stats-v1.json) is what the command prints for a small
+history; a test keeps the two the same.
+
+### Rules
+
+- `schema` is `1`. Fields may be added without a new number, so ignore the ones
+  you do not know. A field that is removed, renamed or changes its meaning raises
+  it.
+- Durations are in seconds, shares are from `0` to `1`, and times are
+  [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) in UTC, possibly with a
+  fraction of a second.
+- Every section is always there. A list without entries is `[]`, never `null`.
+- Only these can be `null`: `timing.trend.typical`, `timing.trend.passRate`,
+  `security.lastScan`, `security.db` and `runs.repositories[].open`.
+- Only these can be left out: `tier`, `tiers` and `icon` of an achievement.
+- A number with nothing behind it is `0`. The count or the `available` beside it
+  tells that from a real `0`.
+- The command fails with a message on standard error and a
+  [status](#exit-codes) other than `0`. A plugin that is too old for `--json`
+  exits with `2`.
+
+### The object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `schema` | number | `1`. |
+| `repo` | string | The repository, such as `github.com/acme/shop`, or its directory when it has no remote. `""` with `--all`. |
+| `days` | number | The period, as `--days`. `0` is everything. |
+| `runs` | object | [The runs](#runs) of the period. |
+| `reliability` | object | [How reliable](#reliability) they were. |
+| `timing` | object | [Where the time went](#timing). |
+| `security` | object | [What the scans found](#security). |
+| `achievements` | list | [Every achievement](#achievements), in an order that never changes. |
+
+[What the numbers mean](#what-the-numbers-mean) describes them; this is only
+their shape.
+
+### `runs`
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `runs`, `passed`, `failed`, `stopped` | number | Runs of the period, and how they ended. |
+| `seconds` | number | The time they took together. |
+| `main` | string | The command that ran most often, such as `build`. |
+| `typical` | number | Median time of its passing runs. |
+| `latest` | list | Its last 40 runs that passed or failed, oldest first: `{"at": time, "seconds": number, "result": "passed" \| "failed"}`. |
+| `slowest` | list | All work that passed at least once, slowest first: `{"kind": string, "name": string, "typical": number}`. |
+| `failsMost` | list | All work that failed, most often first: `{"kind": string, "name": string, "failed": number}`. |
+| `repositories` | list | With `--all`, one entry for each repository with runs in the period, the one with the most runs first. Without it, `[]`. |
+
+Work is a project, image or chart, and `kind` says which: `project`, `image` or
+`chart`. A step that has none of those is listed by its name with a `kind` of
+`""`. This holds for every list of work. `gol stats` draws the first five
+of `slowest` and `failsMost`.
+
+With `--all`, `main` is `""`, `typical` is `0` and `latest`, `slowest` and
+`failsMost` are `[]`, since the runs of different repositories cannot be
+compared. An entry of `repositories` is:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `repo` | string | The repository. |
+| `runs`, `passed`, `failed`, `stopped`, `seconds`, `main`, `typical` | | As above, for this repository. |
+| `lastRun` | time | When its latest run started. |
+| `open` | object or `null` | The open findings as [counts](#counts), `null` when it was never scanned. |
+
+### `reliability`
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `flaky` | list | Work that failed and then passed on the same commit, flakiest first: `{"repo": string, "kind": string, "name": string, "times": number}`. With `--all`, work of the same kind and name in two repositories is two entries. |
+| `flakyReruns` | number | CI runs that passed on a later attempt. |
+| `lostSeconds` | number | The time of the runs that failed. |
+| `recoverySeconds` | number | Median time from a failed run to the next pass. |
+| `recoveries` | number | How many such passes there were. |
+| `stopped` | number | Runs that were stopped. |
+| `stoppedSeconds` | number | Median time they ran before that. |
+| `stoppedShare` | share | Their part of all runs. |
+
+### `timing`
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `trend` | object | The period against the one before it, see below. |
+| `stepShare` | list | The steps of a typical passing run, in the order they start: `{"step": string, "seconds": number, "share": share}`. Steps can overlap, so the shares need not add up to `1`. |
+| `parallelism` | list | The steps that worked on several items: `{"step": string, "atOnce": number}`, where `atOnce` is the time of the items added up over the time of the step. |
+| `busiest` | object | `{"hours": [24 numbers], "weekdays": [7 numbers]}`: runs by the local hour they started in, from 0, and by weekday, from Monday. |
+| `byGol` | list | Typical time of the main command per `gol` version, in the order the versions first appear: `{"version": string, "runs": number, "typical": number}`. `runs` counts the passing runs. |
+| `deploys` | object | `{"count": number, "perWeek": number, "gapSeconds": number, "gaps": number}`. `gapSeconds` is the median time from the last passing build to a deploy, over `gaps` deploys. |
+
+With `--all`, `stepShare`, `parallelism` and `byGol` are `[]`. `trend` is still
+filled, from the runs of all repositories together: `command` is their main
+command, and `typical` is given, both the change and the time in `now` and
+`before`.
+
+`trend`:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `available` | boolean | Both periods have runs. It is `false` with `--days 0`. When `false`, the rest is empty, `0` or `null`. |
+| `command` | string | The main command of the period. |
+| `typical` | number or `null` | By which part its typical time grew, negative when it got faster: `-0.08` is 8% faster. `null` when either period has no passing run of it. |
+| `passRate` | number or `null` | By how much the pass rate rose, as a difference of shares: `0.03` is 3 points. `null` when either period has no run that passed or failed. |
+| `now`, `before` | object | Each period: `{"runs": number, "passed": number, "failed": number, "typical": number, "passRate": share}`. Here `typical` is a time and `passRate` a share. |
+
+### `security`
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `available` | boolean | There are scans. When `false`, the rest is empty, `0` or `null`. |
+| `detail` | string | `full` when the scans keep single findings, `summary` when none does, `""` without scans. |
+| `scans` | number | Scans in the period. |
+| `lastScan` | time or `null` | When the latest scan was made. |
+| `db` | time or `null` | When its vulnerability database was built. |
+| `counts` | [counts](#counts) | Open findings. |
+| `fixable` | number | How many of them have a fix. |
+| `history` | list | What was open after each scan of the period, oldest first: `{"at": time, "counts": counts}`. |
+| `oldest` | list | The open finding that was first seen longest ago. It has at most one entry, see below. |
+| `targets` | list | Targets with open findings, worst first: `{"repo": string, "kind": "repo" \| "image" \| "filesystem", "name": string, "counts": counts}`. |
+| `packages` | list | Packages with open findings, the most first: `{"package": string, "counts": counts}`. |
+| `timeToFix` | object | By severity, for those of which findings were fixed in the period: `{"critical": {"seconds": number, "fixed": number}}`. `seconds` is the median. |
+| `new`, `fixed` | number | Findings that appeared and disappeared in the period. |
+| `coverage` | object | `{"scanned": number, "built": number, "missing": [{"repo": string, "name": string}]}`: images built in the period, those of them with a scan, and those without. `built` is `0` when the runs name no images. |
+| `sizes` | list | Packages of each target, in its first scan and its latest: `{"repo": string, "kind": string, "name": string, "first": number, "latest": number}`. |
+| `withSymbols` | number | Targets that were last scanned from the scan SBOM. |
+| `latestTargets` | number | All targets that were scanned. |
+
+`counts`, `fixable`, `oldest`, `targets`, `packages`, `sizes`, `withSymbols` and
+`latestTargets` are about the latest scan of each target, whatever the period is.
+
+`counts`, `fixable`, `history` and `targets` have one entry per package version:
+a vulnerability in two versions of a package counts twice. `packages`, `new`,
+`fixed` and `timeToFix.*.fixed` follow findings by id, package and target, so
+they need not add up to those.
+
+With `detail` `summary`, `oldest` and `packages` are `[]`, `timeToFix` is `{}`
+and `new` and `fixed` are `0`, because they are not known.
+
+An entry of `oldest`:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | string | The vulnerability, such as `GO-2026-5970`. |
+| `severity`, `package`, `version`, `type` | string | As the scan found it. |
+| `fixedIn` | string | The version with the fix, `""` when there is none. |
+| `repo`, `kind`, `target` | string | The target it is in. |
+| `firstSeen` | time | The first scan that had it. |
+
+#### Counts
+
+An object with the number of findings of each severity, all six always there:
+`{"critical": 0, "high": 1, "medium": 2, "low": 0, "negligible": 0, "unknown": 0}`.
+
+### `achievements`
+
+Each entry is:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | string | Never changes once released. |
+| `name`, `about` | string | What it is called and what it takes. |
+| `group` | string | `runs` or `security`. |
+| `earned` | boolean | The goal, or the first tier, was reached. |
+| `tier` | string | The highest tier reached: `bronze`, `silver` or `gold`. Left out before the first. |
+| `tiers` | list | The tiers there are, lowest first. Left out for an achievement without tiers. |
+| `progress` | share | Towards the next tier, counted from zero and not from the last tier, `1` when there is nothing left to reach. |
+| `now` | string | How far it has come, in words, or `""`. |
+| `icon` | string | The badge for the state it is in: a complete SVG of 64 by 64 with fixed colours and no script, link, font or outside reference. Left out with `--no-icons`. |
+
+Achievements look at everything that was saved, whatever `days` says. Polyglot is
+only there with `--all`, and those about single findings only when a scan keeps
+them. Show an `icon` as an image, such as from a data URI, not as markup.
+
 ## The files
 
 `gol` writes one JSON-lines file per repository in `stats/` below its config
@@ -315,7 +516,7 @@ Set `save-stats: false` in Golem's `config.yaml` to stop saving runs.
 | Path | What it is |
 | --- | --- |
 | `main.go` | Entry point; calls `cmd.Execute`. |
-| `cmd/` | The cobra/fang command tree and the report it draws. |
+| `cmd/` | The cobra/fang command tree, the report it draws and its JSON. |
 | `internal/stats` | Reads the files, names the repository, adds up the runs. |
 | `internal/stats/glyphs.go` | The icon and the terminal symbol of each achievement; see [ATTRIBUTIONS.md](ATTRIBUTIONS.md). |
 | `internal/palette` | The colours of Golem's own output. |
@@ -334,3 +535,8 @@ task -t projects/golem-stats/Taskfile.yml badges  # draws every badge into artif
 
 `build` is also the plugin's install and update hook. Tests are hermetic: each
 uses its own config directory and repository.
+
+A change of what `gol stats --json` prints fails a test until
+`cmd/testdata/stats-v1.json` is written again, with
+`go test ./cmd -run TestJSONSample -update` from the plugin's directory. Change
+[JSON](#json) with it.

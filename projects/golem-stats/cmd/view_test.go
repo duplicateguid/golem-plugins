@@ -210,7 +210,7 @@ func TestReliabilitySection(t *testing.T) {
 		want, not []string
 	}{
 		{"one repository", false, one, []string{perRepository}},
-		{"all", true, []string{perRepository, "(web image once)"}, []string{"1.17.0"}},
+		{"all", true, []string{perRepository, "(r web image once)"}, []string{"1.17.0"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

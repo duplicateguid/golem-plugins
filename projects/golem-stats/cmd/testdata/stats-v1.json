@@ -1,0 +1,579 @@
+{
+  "schema": 1,
+  "repo": "github.com/acme/shop",
+  "days": 30,
+  "runs": {
+    "runs": 12,
+    "passed": 10,
+    "failed": 1,
+    "stopped": 1,
+    "seconds": 415,
+    "main": "build",
+    "typical": 88,
+    "latest": [
+      {
+        "at": "2026-02-09T12:00:00Z",
+        "seconds": 52,
+        "result": "failed"
+      },
+      {
+        "at": "2026-02-09T13:00:00Z",
+        "seconds": 98,
+        "result": "passed"
+      },
+      {
+        "at": "2026-02-19T12:00:00Z",
+        "seconds": 88,
+        "result": "passed"
+      },
+      {
+        "at": "2026-02-27T03:00:00Z",
+        "seconds": 80,
+        "result": "passed"
+      }
+    ],
+    "slowest": [
+      {
+        "kind": "image",
+        "name": "web",
+        "typical": 44
+      },
+      {
+        "kind": "image",
+        "name": "api",
+        "typical": 32
+      },
+      {
+        "kind": "",
+        "name": "Build Go binaries",
+        "typical": 8
+      }
+    ],
+    "failsMost": [
+      {
+        "kind": "image",
+        "name": "web",
+        "failed": 1
+      }
+    ],
+    "repositories": []
+  },
+  "reliability": {
+    "flaky": [
+      {
+        "repo": "github.com/acme/shop",
+        "kind": "image",
+        "name": "web",
+        "times": 1
+      }
+    ],
+    "flakyReruns": 0,
+    "lostSeconds": 52,
+    "recoverySeconds": 3646,
+    "recoveries": 1,
+    "stopped": 1,
+    "stoppedSeconds": 12,
+    "stoppedShare": 0.08333333333333333
+  },
+  "timing": {
+    "trend": {
+      "available": true,
+      "command": "build",
+      "typical": -0.18518518518518523,
+      "passRate": -0.09090909090909094,
+      "now": {
+        "runs": 12,
+        "passed": 10,
+        "failed": 1,
+        "typical": 88,
+        "passRate": 0.9090909090909091
+      },
+      "before": {
+        "runs": 2,
+        "passed": 2,
+        "failed": 0,
+        "typical": 108,
+        "passRate": 1
+      }
+    },
+    "stepShare": [
+      {
+        "step": "Build Go binaries",
+        "seconds": 8,
+        "share": 0.09090909090909091
+      },
+      {
+        "step": "Build container images",
+        "seconds": 46,
+        "share": 0.5227272727272727
+      }
+    ],
+    "parallelism": [
+      {
+        "step": "Build container images",
+        "atOnce": 1.6666666666666667
+      }
+    ],
+    "busiest": {
+      "hours": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        10,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "weekdays": [
+        2,
+        1,
+        5,
+        1,
+        2,
+        1,
+        0
+      ]
+    },
+    "byGol": [
+      {
+        "version": "1.16.0",
+        "runs": 1,
+        "typical": 98
+      },
+      {
+        "version": "1.17.0",
+        "runs": 2,
+        "typical": 84
+      }
+    ],
+    "deploys": {
+      "count": 1,
+      "perWeek": 0.23333333333333334,
+      "gapSeconds": 172712,
+      "gaps": 1
+    }
+  },
+  "security": {
+    "available": true,
+    "detail": "full",
+    "scans": 3,
+    "lastScan": "2026-02-27T12:00:00Z",
+    "db": "2026-02-26T12:00:00Z",
+    "counts": {
+      "critical": 0,
+      "high": 2,
+      "medium": 1,
+      "low": 1,
+      "negligible": 0,
+      "unknown": 0
+    },
+    "fixable": 2,
+    "history": [
+      {
+        "at": "2026-02-09T14:00:00Z",
+        "counts": {
+          "critical": 1,
+          "high": 1,
+          "medium": 1,
+          "low": 0,
+          "negligible": 0,
+          "unknown": 0
+        }
+      },
+      {
+        "at": "2026-02-19T13:00:00Z",
+        "counts": {
+          "critical": 0,
+          "high": 1,
+          "medium": 1,
+          "low": 0,
+          "negligible": 0,
+          "unknown": 0
+        }
+      },
+      {
+        "at": "2026-02-27T12:00:00Z",
+        "counts": {
+          "critical": 0,
+          "high": 2,
+          "medium": 1,
+          "low": 1,
+          "negligible": 0,
+          "unknown": 0
+        }
+      }
+    ],
+    "oldest": [
+      {
+        "id": "CVE-2026-3",
+        "severity": "medium",
+        "package": "openssl",
+        "version": "3.0.1",
+        "type": "deb",
+        "fixedIn": "",
+        "repo": "github.com/acme/shop",
+        "kind": "image",
+        "target": "web",
+        "firstSeen": "2026-02-09T14:00:00Z"
+      }
+    ],
+    "targets": [
+      {
+        "repo": "github.com/acme/shop",
+        "kind": "image",
+        "name": "web",
+        "counts": {
+          "critical": 0,
+          "high": 1,
+          "medium": 1,
+          "low": 1,
+          "negligible": 0,
+          "unknown": 0
+        }
+      },
+      {
+        "repo": "github.com/acme/shop",
+        "kind": "repo",
+        "name": "shop",
+        "counts": {
+          "critical": 0,
+          "high": 1,
+          "medium": 0,
+          "low": 0,
+          "negligible": 0,
+          "unknown": 0
+        }
+      }
+    ],
+    "packages": [
+      {
+        "package": "golang.org/x/text",
+        "counts": {
+          "critical": 0,
+          "high": 2,
+          "medium": 0,
+          "low": 0,
+          "negligible": 0,
+          "unknown": 0
+        }
+      },
+      {
+        "package": "openssl",
+        "counts": {
+          "critical": 0,
+          "high": 0,
+          "medium": 1,
+          "low": 0,
+          "negligible": 0,
+          "unknown": 0
+        }
+      },
+      {
+        "package": "zlib",
+        "counts": {
+          "critical": 0,
+          "high": 0,
+          "medium": 0,
+          "low": 1,
+          "negligible": 0,
+          "unknown": 0
+        }
+      }
+    ],
+    "timeToFix": {
+      "critical": {
+        "seconds": 860400,
+        "fixed": 1
+      }
+    },
+    "new": 2,
+    "fixed": 1,
+    "coverage": {
+      "scanned": 1,
+      "built": 2,
+      "missing": [
+        {
+          "repo": "github.com/acme/shop",
+          "name": "api"
+        }
+      ]
+    },
+    "sizes": [
+      {
+        "repo": "github.com/acme/shop",
+        "kind": "repo",
+        "name": "shop",
+        "first": 96,
+        "latest": 96
+      },
+      {
+        "repo": "github.com/acme/shop",
+        "kind": "image",
+        "name": "web",
+        "first": 420,
+        "latest": 300
+      }
+    ],
+    "withSymbols": 1,
+    "latestTargets": 2
+  },
+  "achievements": [
+    {
+      "id": "ten-in-a-row",
+      "name": "Ten in a row",
+      "about": "ten passing runs without a failure",
+      "group": "runs",
+      "earned": true,
+      "tier": "bronze",
+      "tiers": [
+        "bronze",
+        "silver",
+        "gold"
+      ],
+      "progress": 0.2,
+      "now": "best 10",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Ten in a row, bronze\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"#CF8250\" stroke=\"#8A4B22\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 14) scale(1.25)\" fill=\"none\" stroke=\"#331704\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\"/></g><circle cx=\"32.0\" cy=\"51\" r=\"1.9\" fill=\"#331704\"/></svg>"
+    },
+    {
+      "id": "quick-fix",
+      "name": "Quick fix",
+      "about": "back to passing within 2 minutes",
+      "group": "runs",
+      "earned": false,
+      "progress": 0.03291278113000549,
+      "now": "fastest 1h 00m",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Quick fix, not earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\"/></g></svg>"
+    },
+    {
+      "id": "spring-cleaning",
+      "name": "Spring cleaning",
+      "about": "cut your typical run by a quarter",
+      "group": "runs",
+      "earned": false,
+      "tiers": [
+        "bronze",
+        "silver"
+      ],
+      "progress": 0,
+      "now": "0%",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Spring cleaning, not earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 14) scale(1.25)\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m16 22-1-4\"/><path d=\"M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1\"/><path d=\"M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z\"/><path d=\"m8 22 1-4\"/></g></svg>"
+    },
+    {
+      "id": "golem-keeper",
+      "name": "Golem keeper",
+      "about": "500 runs in one repository",
+      "group": "runs",
+      "earned": false,
+      "tiers": [
+        "bronze",
+        "silver",
+        "gold"
+      ],
+      "progress": 0.028,
+      "now": "14",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Golem keeper, not earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 14) scale(1.25)\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 8V4H8\"/><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M2 14h2\"/><path d=\"M20 14h2\"/><path d=\"M15 13v2\"/><path d=\"M9 13v2\"/></g></svg>"
+    },
+    {
+      "id": "first-try",
+      "name": "First try",
+      "about": "first build passes, 10 commits",
+      "group": "runs",
+      "earned": false,
+      "progress": 0.2,
+      "now": "best 2",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"First try, not earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></g></svg>"
+    },
+    {
+      "id": "under-a-minute",
+      "name": "Under a minute",
+      "about": "typical build below a minute",
+      "group": "runs",
+      "earned": false,
+      "progress": 0.30612244897959184,
+      "now": "typical 1m 38s",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Under a minute, not earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/><circle cx=\"12\" cy=\"14\" r=\"8\"/></g></svg>"
+    },
+    {
+      "id": "flake-hunter",
+      "name": "Flake hunter",
+      "about": "a flaky item passes 50 times",
+      "group": "runs",
+      "earned": false,
+      "progress": 0.04,
+      "now": "best 2",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Flake hunter, not earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m10 20-1.25-2.5L6 18\"/><path d=\"M10 4 8.75 6.5 6 6\"/><path d=\"m14 20 1.25-2.5L18 18\"/><path d=\"m14 4 1.25 2.5L18 6\"/><path d=\"m17 21-3-6h-4\"/><path d=\"m17 3-3 6 1.5 3\"/><path d=\"M2 12h6.5L10 9\"/><path d=\"m20 10-1.5 2 1.5 2\"/><path d=\"M22 12h-6.5L14 15\"/><path d=\"m4 10 1.5 2L4 14\"/><path d=\"m7 21 3-6-1.5-3\"/><path d=\"m7 3 3 6h4\"/></g></svg>"
+    },
+    {
+      "id": "night-owl",
+      "name": "Night owl",
+      "about": "a run between midnight and 4am",
+      "group": "runs",
+      "earned": true,
+      "progress": 1,
+      "now": "",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Night owl, earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"#FFC94D\" stroke=\"#B07A08\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#453000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 5h4\"/><path d=\"M20 3v4\"/><path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/></g></svg>"
+    },
+    {
+      "id": "early-bird",
+      "name": "Early bird",
+      "about": "a run between 4am and 6am",
+      "group": "runs",
+      "earned": false,
+      "progress": 0,
+      "now": "",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Early bird, not earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 7h.01\"/><path d=\"M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20\"/><path d=\"m20 7 2 .5-2 .5\"/><path d=\"M10 18v3\"/><path d=\"M14 17.75V21\"/><path d=\"M7 18a6 6 0 0 0 3.84-10.61\"/></g></svg>"
+    },
+    {
+      "id": "daily-driver",
+      "name": "Daily driver",
+      "about": "runs on 30 days in a row",
+      "group": "runs",
+      "earned": false,
+      "progress": 0.1,
+      "now": "best 3",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Daily driver, not earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" ry=\"2\"/><path d=\"M3 9h18\"/><path d=\"m9 15 2 2 4-4\"/></g></svg>"
+    },
+    {
+      "id": "full-house",
+      "name": "Full house",
+      "about": "build, test, deploy on one commit",
+      "group": "runs",
+      "earned": true,
+      "progress": 1,
+      "now": "best 3 of 3",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Full house, earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"#FFC94D\" stroke=\"#B07A08\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#453000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></g></svg>"
+    },
+    {
+      "id": "comeback",
+      "name": "Comeback",
+      "about": "a pass after five failures in a row",
+      "group": "runs",
+      "earned": false,
+      "progress": 0.16666666666666666,
+      "now": "1 failure in a row",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Comeback, not earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\"/></g></svg>"
+    },
+    {
+      "id": "up-to-date",
+      "name": "Up to date",
+      "about": "upgrade gol and run with it",
+      "group": "runs",
+      "earned": true,
+      "progress": 1,
+      "now": "on 1.17.0",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Up to date, earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"#FFC94D\" stroke=\"#B07A08\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#453000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16 12-4-4-4 4\"/><path d=\"M12 16V8\"/></g></svg>"
+    },
+    {
+      "id": "clean-sweep",
+      "name": "Clean sweep",
+      "about": "a scan with no critical or high",
+      "group": "security",
+      "earned": false,
+      "progress": 0,
+      "now": "latest scan 2 critical or high",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Clean sweep, not earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/></g></svg>"
+    },
+    {
+      "id": "clean-streak",
+      "name": "Clean streak",
+      "about": "30 days of scans with no critical",
+      "group": "security",
+      "earned": false,
+      "progress": 0.06666666666666667,
+      "now": "best 2",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Clean streak, not earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/><path d=\"M20 2v4\"/><path d=\"M22 4h-4\"/><circle cx=\"4\" cy=\"20\" r=\"2\"/></g></svg>"
+    },
+    {
+      "id": "patch-tuesday",
+      "name": "Patch Tuesday",
+      "about": "a critical gone within 24 hours",
+      "group": "security",
+      "earned": false,
+      "progress": 0.100418410041841,
+      "now": "fastest 239h 00m",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Patch Tuesday, not earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 10.01h.01\"/><path d=\"M10 14.01h.01\"/><path d=\"M14 10.01h.01\"/><path d=\"M14 14.01h.01\"/><path d=\"M18 6v12\"/><path d=\"M6 6v12\"/><rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"2\" ry=\"2\"/></g></svg>"
+    },
+    {
+      "id": "zero-day-zero",
+      "name": "Zero-day zero",
+      "about": "no fix waits over 7 days, 5 scans",
+      "group": "security",
+      "earned": false,
+      "progress": 0.2,
+      "now": "best 1",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Zero-day zero, not earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 22h14\"/><path d=\"M5 2h14\"/><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/></g></svg>"
+    },
+    {
+      "id": "exterminator",
+      "name": "Exterminator",
+      "about": "100 findings fixed",
+      "group": "security",
+      "earned": false,
+      "tiers": [
+        "bronze",
+        "silver",
+        "gold"
+      ],
+      "progress": 0.01,
+      "now": "1",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Exterminator, not earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 14) scale(1.25)\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 20v-8\"/><path d=\"M12.656 7H14a4 4 0 0 1 4 4v1.344\"/><path d=\"M14.12 3.88 16 2\"/><path d=\"M17.123 17.123A6 6 0 0 1 6 14v-3a4 4 0 0 1 1.72-3.287\"/><path d=\"m2 2 20 20\"/><path d=\"M21 5a4 4 0 0 1-3.55 3.97\"/><path d=\"M22 13h-3.344\"/><path d=\"M3 21a4 4 0 0 1 3.81-4\"/><path d=\"M3 5a4 4 0 0 0 3.55 3.97\"/><path d=\"M6 13H2\"/><path d=\"m8 2 1.88 1.88\"/><path d=\"M9.712 4.06A3 3 0 0 1 15 6v1.13\"/></g></svg>"
+    },
+    {
+      "id": "diet",
+      "name": "Diet",
+      "about": "cut a target's packages by a quarter",
+      "group": "security",
+      "earned": true,
+      "progress": 1,
+      "now": "29%",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Diet, earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"#FFC94D\" stroke=\"#B07A08\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#453000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 22V12\"/><path d=\"M16 17h6\"/><path d=\"M21 13V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.675-.955\"/><path d=\"M3.29 7 12 12l8.71-5\"/><path d=\"m7.5 4.27 8.997 5.148\"/></g></svg>"
+    },
+    {
+      "id": "watchful",
+      "name": "Watchful",
+      "about": "a scan on 30 build days in a row",
+      "group": "security",
+      "earned": false,
+      "progress": 0.06666666666666667,
+      "now": "best 2",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Watchful, not earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></g></svg>"
+    },
+    {
+      "id": "fully-covered",
+      "name": "Fully covered",
+      "about": "a week's images all scanned",
+      "group": "security",
+      "earned": false,
+      "progress": 0.5,
+      "now": "best 1 of 2 images",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Fully covered, not earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 13v7a2 2 0 0 0 4 0\"/><path d=\"M12 2v2\"/><path d=\"M20.992 13a1 1 0 0 0 .97-1.274 10.284 10.284 0 0 0-19.923 0A1 1 0 0 0 3 13z\"/></g></svg>"
+    },
+    {
+      "id": "fresh-eyes",
+      "name": "Fresh eyes",
+      "about": "20 scans, database 3 days old at most",
+      "group": "security",
+      "earned": false,
+      "progress": 0.15,
+      "now": "best 3",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Fresh eyes, not earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#7F859B\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"6\" cy=\"15\" r=\"4\"/><circle cx=\"18\" cy=\"15\" r=\"4\"/><path d=\"M14 15a2 2 0 0 0-2-2 2 2 0 0 0-2 2\"/><path d=\"M2.5 13 5 7c.7-1.3 1.4-2 3-2\"/><path d=\"M21.5 13 19 7c-.7-1.3-1.5-2-3-2\"/></g></svg>"
+    }
+  ]
+}

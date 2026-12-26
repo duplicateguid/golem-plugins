@@ -44,6 +44,12 @@ func CollectAchievements(runs []Run, scans []Scan, loc *time.Location, all bool)
 	return append(Achievements(runs, loc), SecurityAchievements(scans, runs, loc)...)
 }
 
+// Catalogue returns every achievement there is, with nothing reached, in the
+// order in which CollectAchievements lists them.
+func Catalogue() []Achievement {
+	return append(AllAchievements(nil, time.UTC), securityAchievements(nil, nil, time.UTC, true)...)
+}
+
 // SecurityAchievements rates the scans and runs of one repository. Days are
 // those of loc. Those about single findings are left out when no record has
 // findings.

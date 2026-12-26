@@ -194,9 +194,9 @@ func TestDescribeCommandDetails(t *testing.T) {
 		flags []string
 	}{
 		{"ci", describeArgs{0, 0}, []string{"card", "detail", "dir", "golem-file", "list", "scans"}},
-		{"show", describeArgs{0, 0}, []string{"all", "clear", "days"}},
+		{"show", describeArgs{0, 0}, []string{"all", "clear", "days", "json", "no-icons"}},
 		{"security", describeArgs{0, 0}, []string{"all", "days"}},
-		{"achievements", describeArgs{0, 0}, []string{"all", "days"}},
+		{"achievements", describeArgs{0, 0}, []string{"all", "days", "icons"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

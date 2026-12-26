@@ -62,12 +62,16 @@ func exitCode(err error) int {
 type app struct {
 	getenv func(string) string
 	now    func() time.Time
+	// loc is where times of day and days are counted.
+	loc *time.Location
 	// terminal is the width of the terminal stdout is, or 0, and whether its
 	// background is dark.
 	terminal func() (width int, dark bool)
 }
 
-func newApp() *app { return &app{getenv: os.Getenv, now: time.Now, terminal: stdoutTerminal} }
+func newApp() *app {
+	return &app{getenv: os.Getenv, now: time.Now, loc: time.Local, terminal: stdoutTerminal}
+}
 
 func stdoutTerminal() (width int, dark bool) {
 	w, _, err := term.GetSize(int(os.Stdout.Fd()))

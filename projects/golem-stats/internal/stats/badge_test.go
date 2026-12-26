@@ -248,3 +248,26 @@ func TestBadgeSheet(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCatalogue(t *testing.T) {
+	ids := func(all []Achievement) []string {
+		out := make([]string, len(all))
+		for i, a := range all {
+			out[i] = a.ID
+			if a.Earned() || a.Tier != "" {
+				t.Errorf("%s has reached something: %+v", a.ID, a)
+			}
+		}
+		return out
+	}
+	got := ids(Catalogue())
+	want := everyAchievement(t)
+	if len(got) != len(want) {
+		t.Fatalf("%d achievements, want %d", len(got), len(want))
+	}
+	for i, a := range want {
+		if got[i] != a.ID {
+			t.Errorf("achievement %d is %s, want %s", i, got[i], a.ID)
+		}
+	}
+}

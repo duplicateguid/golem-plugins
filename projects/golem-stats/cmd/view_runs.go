@@ -70,6 +70,18 @@ func (v *view) totals(s stats.Summary, typicalLabel string, trend trendNotes) {
 	v.stats(append(all, stat{value: stats.FormatSeconds(s.Seconds), label: "spent running", role: palette.Accent})...)
 }
 
+// latestRuns are the last runs of command that ended by themselves, which are
+// all that gol stats draws of them.
+func latestRuns(runs []stats.Run, command string) []stats.Run {
+	of := stats.OfCommand(runs, command)
+	return of[max(0, len(of)-recentRuns):]
+}
+
+// mondayFirst are the runs by weekday, from Monday to Sunday.
+func mondayFirst(b stats.Busiest) []int {
+	return append(slices.Clone(b.Weekdays[1:]), b.Weekdays[0])
+}
+
 // recent draws a column for each of the last runs of the main command.
 func (v *view) recent(command string, runs []stats.Run) {
 	n := min(recentRuns, len(runs), max(1, (v.width-1)/2))
@@ -197,7 +209,7 @@ func (v *view) flakyField(rel stats.Reliability, all bool) {
 	names := make([]string, 0, len(rel.Flaky))
 	for _, f := range rel.Flaky {
 		total += f.Times
-		names = append(names, workName(stats.Work{Kind: f.Kind, Name: f.Name})+" "+times(f.Times))
+		names = append(names, v.repoName(f.Repo)+" "+workName(stats.Work{Kind: f.Kind, Name: f.Name})+" "+times(f.Times))
 	}
 	if total > 0 {
 		value = "failed, then passed on the same commit: " + times(total)
@@ -278,7 +290,7 @@ func (v *view) deploys(d stats.Deploys) string {
 // busiest draws the runs by hour of day and by weekday, Monday first.
 func (v *view) busiest(b stats.Busiest) {
 	hour := slices.Index(b.Hours[:], slices.Max(b.Hours[:]))
-	days := append(slices.Clone(b.Weekdays[1:]), b.Weekdays[0])
+	days := mondayFirst(b)
 	day := time.Weekday((slices.Index(days, slices.Max(days)) + 1) % len(b.Weekdays))
 	v.field("Runs by hour", v.paint(palette.Info, sparkline(b.Hours[:]))+fmt.Sprintf("  0-23h, most at %02d:00", hour))
 	v.field("Runs by weekday", v.paint(palette.Info, sparkline(days))+"  Mon-Sun, most on "+day.String())
