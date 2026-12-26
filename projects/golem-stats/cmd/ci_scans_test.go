@@ -13,7 +13,7 @@ import (
 const (
 	leakedID      = "CVE-2026-9999"
 	leakedPackage = "secretlib"
-	fullFile      = "stats:\n  ci:\n    detail: full\n"
+	summaryFile   = "stats:\n  ci:\n    detail: summary\n"
 )
 
 func actionsEnv() map[string]string {
@@ -58,21 +58,46 @@ func savedScans(t *testing.T, dir string) string {
 func TestCIScansDetail(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), ".golem.yaml")
 	tests := []struct {
-		name    string
-		args    []string
-		full    bool
-		warning bool
+		name     string
+		args     []string
+		summary  bool
+		warnings []string
 	}{
 		{name: "no flags"},
-		{name: "file says full", args: []string{"--golem-file", golemFile(t, fullFile)}, full: true},
-		{name: "file says summary", args: []string{"--golem-file", golemFile(t, "stats: {ci: {detail: summary}}")}},
+		{name: "file says full", args: []string{"--golem-file", golemFile(t, "stats: {ci: {detail: full}}")}},
+		{name: "file says summary", args: []string{"--golem-file", golemFile(t, summaryFile)}, summary: true},
 		{name: "file that does not exist", args: []string{"--golem-file", missing}},
-		{name: "file with another value", args: []string{"--golem-file", golemFile(t, "stats: {ci: {detail: all}}")}, warning: true},
-		{name: "file that is not YAML", args: []string{"--golem-file", golemFile(t, "stats: [")}, warning: true},
-		{name: "file that cannot be read", args: []string{"--golem-file", t.TempDir()}, warning: true},
-		{name: "flag says full", args: []string{"--detail", "full"}, full: true},
-		{name: "flag wins with full", args: []string{"--detail", "full", "--golem-file", golemFile(t, "stats: [")}, full: true},
-		{name: "flag wins with summary", args: []string{"--detail", "summary", "--golem-file", golemFile(t, fullFile)}},
+		{
+			name: "file with another detail", args: []string{"--golem-file", golemFile(t, "stats: {ci: {detail: all}}")},
+			warnings: []string{"default detail: full"},
+		},
+		{
+			name: "file with another card", args: []string{"--golem-file", golemFile(t, "stats: {ci: {detail: summary, card: all}}")},
+			summary: true, warnings: []string{"default card: summary"},
+		},
+		{
+			name: "file that is not YAML", args: []string{"--golem-file", golemFile(t, "stats: [")},
+			warnings: []string{"default detail: full", "default card: summary"},
+		},
+		{
+			name: "file that cannot be read", args: []string{"--golem-file", t.TempDir()},
+			warnings: []string{"default detail: full", "default card: summary"},
+		},
+		{name: "flag says summary", args: []string{"--detail", "summary"}, summary: true},
+		{
+			name: "flag wins with full", args: []string{"--detail", "full", "--golem-file", golemFile(t, summaryFile)},
+		},
+		{
+			name: "flag wins with summary", args: []string{"--detail", "summary", "--golem-file", golemFile(t, "stats: {ci: {detail: full}}")},
+			summary: true,
+		},
+		{
+			name: "both flags leave a broken file unread", args: []string{"--detail", "full", "--card", "full", "--golem-file", golemFile(t, "stats: [")},
+		},
+		{
+			name: "flag hides the warning of its key only", args: []string{"--card", "full", "--golem-file", golemFile(t, "stats: [")},
+			warnings: []string{"default detail: full"},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -82,13 +107,18 @@ func TestCIScansDetail(t *testing.T) {
 			if err != nil || !strings.Contains(out, "Scans saved: 1.\nRuns saved: 1.\n") {
 				t.Fatalf("save = %q, %v", out, err)
 			}
-			if strings.Contains(out, "Warning:") != tt.warning {
-				t.Errorf("warning = %v, want %v: %q", !tt.warning, tt.warning, out)
+			if got := strings.Count(out, "Warning:"); got != len(tt.warnings) {
+				t.Errorf("warnings = %d, want %d: %q", got, len(tt.warnings), out)
+			}
+			for _, want := range tt.warnings {
+				if !strings.Contains(out, want) {
+					t.Errorf("output lacks %q: %q", want, out)
+				}
 			}
 			got := savedScans(t, dir)
 			for _, name := range []string{leakedID, leakedPackage} {
-				if strings.Contains(got, name) != tt.full {
-					t.Errorf("holds %q: %v, want %v\n%s", name, !tt.full, tt.full, got)
+				if strings.Contains(got, name) == tt.summary {
+					t.Errorf("holds %q: %v, want %v\n%s", name, tt.summary, !tt.summary, got)
 				}
 			}
 			for _, want := range []string{`"repo":"github.com/acme/shop"`, `"source":"ci","id":"42","attempt":1`, `"high":1`} {
@@ -100,8 +130,50 @@ func TestCIScansDetail(t *testing.T) {
 	}
 }
 
-// Going back to summary removes the findings that were kept, with or without a
-// scan in the run that says so.
+func TestCISettings(t *testing.T) {
+	both := golemFile(t, "stats: {ci: {detail: summary, card: full}}")
+	def := stats.DefaultCIOptions()
+	tests := []struct {
+		name string
+		args []string
+		want stats.CIOptions
+	}{
+		{name: "nothing", want: def},
+		{name: "file", args: []string{"--golem-file", both}, want: stats.CIOptions{Detail: stats.DetailSummary, Card: stats.CardFull}},
+		{name: "card flag", args: []string{"--card", "full"}, want: stats.CIOptions{Detail: stats.DetailFull, Card: stats.CardFull}},
+		{
+			name: "card flag wins", args: []string{"--card", "summary", "--golem-file", both},
+			want: stats.CIOptions{Detail: stats.DetailSummary, Card: stats.CardSummary},
+		},
+		{
+			name: "detail flag wins", args: []string{"--detail", "full", "--golem-file", both},
+			want: stats.CIOptions{Detail: stats.DetailFull, Card: stats.CardFull},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cmd := newCICmd(newApp())
+			if err := cmd.ParseFlags(tt.args); err != nil {
+				t.Fatal(err)
+			}
+			var opts ciOptions
+			for name, value := range map[string]*string{flagGolemFile: &opts.golemFile, flagDetail: &opts.detail, flagCard: &opts.card} {
+				got, err := cmd.Flags().GetString(name)
+				if err != nil {
+					t.Fatal(err)
+				}
+				*value = got
+			}
+			got, err := ciSettings(cmd, opts)
+			if err != nil || got != tt.want {
+				t.Errorf("settings = %+v, %v, want %+v", got, err, tt.want)
+			}
+		})
+	}
+}
+
+// At summary the findings that were kept are removed, with or without a scan in
+// the run that says so.
 func TestCIScansBackToSummary(t *testing.T) {
 	for _, withScan := range []bool{true, false} {
 		name := "without scans"
@@ -110,12 +182,12 @@ func TestCIScansBackToSummary(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
-			if _, err := runCI(actionsEnv(), oneCIRun, "--dir", dir, "--scans", scanDir(t, "web"), "--detail", "full"); err != nil {
+			if _, err := runCI(actionsEnv(), oneCIRun, "--dir", dir, "--scans", scanDir(t, "web")); err != nil {
 				t.Fatal(err)
 			}
 			env := actionsEnv()
 			env[envRunID] = "43"
-			args := []string{"--dir", dir}
+			args := []string{"--dir", dir, "--detail", "summary"}
 			if withScan {
 				args = append(args, "--scans", scanDir(t, "api"))
 			}
@@ -127,6 +199,21 @@ func TestCIScansBackToSummary(t *testing.T) {
 				t.Errorf("scans:\n%s", got)
 			}
 		})
+	}
+}
+
+// A save that cannot use the file keeps what is there.
+func TestCIScansKeptWithABrokenFile(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := runCI(actionsEnv(), oneCIRun, "--dir", dir, "--scans", scanDir(t, "web")); err != nil {
+		t.Fatal(err)
+	}
+	before := savedScans(t, dir)
+	if _, err := runCI(actionsEnv(), "", "--dir", dir, "--golem-file", golemFile(t, "stats: [")); err != nil {
+		t.Fatal(err)
+	}
+	if got := savedScans(t, dir); got != before || !strings.Contains(got, leakedID) {
+		t.Errorf("scans:\n%s\nwant:\n%s", got, before)
 	}
 }
 
@@ -194,6 +281,8 @@ func TestCIScansErrors(t *testing.T) {
 	}{
 		{name: "another detail", args: []string{"--detail", "all"}, want: "--detail", usage: true},
 		{name: "empty detail", args: []string{"--detail="}, want: "--detail", usage: true},
+		{name: "another card", args: []string{"--card", "all"}, want: "--card", usage: true},
+		{name: "empty card", args: []string{"--card="}, want: "--card", usage: true},
 		{name: "no run id", env: without(envRunID), args: []string{"--scans", "."}, want: envRunID},
 		{name: "no attempt", env: without(envRunAttempt), args: []string{"--scans", "."}, want: envRunAttempt},
 		{name: "scans that cannot be listed", args: []string{"--scans", notADir}, want: "list stats files"},

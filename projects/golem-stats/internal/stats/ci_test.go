@@ -99,7 +99,7 @@ func TestSaveCI(t *testing.T) {
 		{finishedCI("2", now.Add(-time.Hour), 60, Failed), finishedCI("1", now.Add(-2*time.Hour), 90, Passed)},
 		{finishedCI("2", now.Add(-time.Hour), 70, Passed)}, // rerun
 	} {
-		if err := SaveCI(dir, add, now); err != nil {
+		if err := SaveCI(dir, add, CardSummary, now); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -127,7 +127,7 @@ func TestSaveCILimitsTheHistory(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, CIRunsFile), lines, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := SaveCI(dir, []Run{finishedCI("new", now.Add(time.Hour), 1, Passed)}, now); err != nil {
+	if err := SaveCI(dir, []Run{finishedCI("new", now.Add(time.Hour), 1, Passed)}, CardFull, now); err != nil {
 		t.Fatal(err)
 	}
 	runs, err := LoadCI(dir)
@@ -171,7 +171,7 @@ func TestCard(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			card := Card(tt.runs, now)
+			card := Card(tt.runs, CardSummary, now)
 			for _, want := range tt.want {
 				if !strings.Contains(card, want) {
 					t.Errorf("lacks %q:\n%s", want, card)
@@ -207,5 +207,19 @@ func TestJobNames(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("jobNames = %v, want %v", got, want)
+	}
+}
+
+func TestSaveCIErrors(t *testing.T) {
+	for _, name := range []string{CIRunsFile, CICardFile} {
+		t.Run(name+" is a directory", func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.Mkdir(filepath.Join(dir, name), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := SaveCI(dir, nil, CardSummary, time.Time{}); err == nil {
+				t.Error("SaveCI succeeded")
+			}
+		})
 	}
 }
