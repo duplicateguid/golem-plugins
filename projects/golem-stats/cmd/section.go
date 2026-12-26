@@ -1,9 +1,6 @@
 package cmd
 
 import (
-	"strings"
-
-	"charm.land/lipgloss/v2"
 	"github.com/spf13/cobra"
 
 	"udit.ca/golem-stats/internal/stats"
@@ -34,8 +31,7 @@ func newSectionCmd(a *app, cmd *cobra.Command, daysHelp string, draw sectionDraw
 		}
 		v := a.newView()
 		draw(v, runs, scans, opts)
-		// A section starts with the blank line that sets it off in gol stats.
-		_, _ = lipgloss.Fprint(cmd.OutOrStdout(), strings.TrimLeft(v.String(), "\n"))
+		v.print(cmd.OutOrStdout())
 		return nil
 	}
 	addScopeFlags(cmd, &opts.all, &opts.days, daysHelp)
