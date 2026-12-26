@@ -145,11 +145,16 @@ func LoadCI(dir string) ([]Run, error) {
 	return parse(data), err
 }
 
-// SaveCI adds CI runs to the files in dir and draws the card again, with what
-// content asks for. A run that was saved before is replaced.
+// SaveCI adds CI runs to the files in dir and draws the card again from them
+// and from the scans in dir, with what content asks for. A run that was saved
+// before is replaced.
 func SaveCI(dir string, add []Run, content CICard, now time.Time) error {
 	path := filepath.Join(dir, CIRunsFile)
 	runs, err := LoadCI(dir)
+	if err != nil {
+		return err
+	}
+	scans, err := LoadScanFile(filepath.Join(dir, CIScansFile))
 	if err != nil {
 		return err
 	}
@@ -165,7 +170,7 @@ func SaveCI(dir string, add []Run, content CICard, now time.Time) error {
 	if err := writeLines(path, runs); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(dir, CICardFile), []byte(Card(runs, content, now)), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, CICardFile), []byte(Card(runs, scans, content, now)), 0o644); err != nil {
 		return fmt.Errorf("failed to save the card: %w", err)
 	}
 	return nil

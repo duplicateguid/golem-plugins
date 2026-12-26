@@ -14,7 +14,9 @@ const (
 	cardPad   = 24
 	cardDays  = 30
 	cardBars  = 40
-	cardList  = 3
+	// cardList and fullList are how long the lists of jobs are.
+	cardList = 3
+	fullList = 5
 
 	statWidth  = (cardWidth - 2*cardPad) / 4
 	barsHeight = 56
@@ -31,6 +33,13 @@ const (
 	classMain   = "info"
 	classPR     = "brand"
 	classFailed = "bad"
+	classText   = "text"
+	classSub    = "sub"
+	classMuted  = "muted"
+	classOK     = "ok"
+	classAccent = "accent"
+	classWarn   = "warn"
+	classTrack  = "track"
 )
 
 // cardRoles are the colours of the card. Each is a CSS class.
@@ -40,14 +49,15 @@ var cardRoles = []struct {
 }{
 	{"bg", palette.Surface},
 	{classPR, palette.Brand},
-	{"accent", palette.Accent},
-	{"text", palette.Text},
-	{"sub", palette.SubText},
-	{"muted", palette.Muted},
-	{"ok", palette.Success},
+	{classAccent, palette.Accent},
+	{classText, palette.Text},
+	{classSub, palette.SubText},
+	{classMuted, palette.Muted},
+	{classOK, palette.Success},
 	{classMain, palette.Info},
+	{classWarn, palette.Update},
 	{classFailed, palette.Danger},
-	{"track", palette.Tint},
+	{classTrack, palette.Tint},
 }
 
 // card is an SVG picture that is written from top to bottom.
@@ -71,13 +81,17 @@ func (c *card) bar(class string, x, y, w, h float64) {
 	c.p(`<rect class="%s" x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="1.5"/>`, class, x, y, w, h)
 }
 
-// Card draws the CI runs of a repository as an SVG picture for its README, in
-// the look of gol stats. runs are ordered oldest first. The colours follow the
-// light or dark mode of whoever looks at it.
+// Card draws the CI runs and security scans of a repository as an SVG picture
+// for its README, in the look of gol stats. runs and scans are the whole saved
+// history, ordered oldest first. The colours follow the light or dark mode of
+// whoever looks at it.
 //
-// The second argument is what stats.ci.card asks for. CardSummary and CardFull
-// are drawn alike.
-func Card(runs []Run, _ CICard, now time.Time) string {
+// content is what stats.ci.card asks for. Both draw the totals, the latest runs
+// and every achievement, and a security row when there are scans. CardFull
+// also draws every security, reliability and time stat, lists more jobs and
+// tells more of each achievement. Days and times of day are those of the
+// location of now.
+func Card(runs []Run, scans []Scan, content CICard, now time.Time) string {
 	recent := Since(runs, now.AddDate(0, 0, -cardDays))
 	s := Summarize(recent)
 	repo := ""
@@ -85,13 +99,31 @@ func Card(runs []Run, _ CICard, now time.Time) string {
 		repo = strings.TrimPrefix(runs[len(runs)-1].Repo, "github.com/")
 	}
 	values := cardStats(recent, s)
+	full := content == CardFull
+	var security SecuritySummary
+	if len(scans) > 0 {
+		security = SummarizeSecurity(scans, runs, now.AddDate(0, 0, -cardDays), now)
+	}
 
 	var body card
 	body.logo()
 	body.header(repo)
 	body.stats(values)
+	if len(scans) > 0 {
+		body.securityRow(security)
+	}
 	body.builds(OfCommand(runs, ciCommand))
-	body.jobs(s)
+	if full {
+		body.jobs(s, fullList)
+		if len(scans) > 0 {
+			body.securitySection(security)
+		}
+		body.reliabilitySection(runs, recent, now)
+		body.achievementList(cardAchievements(runs, scans, now.Location()))
+	} else {
+		body.jobs(s, cardList)
+		body.achievementGrid(cardAchievements(runs, scans, now.Location()))
+	}
 	height := int(body.y) + cardPad - 4
 
 	var c card
@@ -192,8 +224,8 @@ func (c *card) builds(runs []Run) {
 	}
 }
 
-// jobs lists the slowest jobs next to the ones that fail most.
-func (c *card) jobs(s Summary) {
+// jobs lists the n slowest jobs next to the n that fail most.
+func (c *card) jobs(s Summary, n int) {
 	names := make([]string, 0, len(s.Slowest)+len(s.FailsMost))
 	for _, w := range append(append([]Work{}, s.Slowest...), s.FailsMost...) {
 		names = append(names, w.Name)
@@ -204,12 +236,12 @@ func (c *card) jobs(s Summary) {
 	c.text("b text", cardPad, "Slowest")
 	c.text("b text", right, "Fails most")
 	top := c.y
-	for _, w := range s.Slowest[:min(cardList, len(s.Slowest))] {
+	for _, w := range s.Slowest[:min(n, len(s.Slowest))] {
 		c.row(cardPad, short[w.Name], w.Typical/s.Slowest[0].Typical, "accent", FormatSeconds(w.Typical))
 	}
 	bottom := c.y
 	c.y = top
-	for _, w := range s.FailsMost[:min(cardList, len(s.FailsMost))] {
+	for _, w := range s.FailsMost[:min(n, len(s.FailsMost))] {
 		c.row(right, short[w.Name], float64(w.Failed)/float64(s.FailsMost[0].Failed), classFailed, fmt.Sprintf("%d×", w.Failed))
 	}
 	if len(s.FailsMost) == 0 {
