@@ -41,7 +41,7 @@ func TestSectionCommands(t *testing.T) {
 		},
 		{
 			"security of a short period", []string{cmdSecurity, "--days", "1"}, "Security",
-			[]string{"0 scans in the period"}, nil,
+			[]string{"0 scans in the period"}, []string{"1 scans"},
 		},
 		{
 			"achievements", []string{cmdAchievements}, "Achievements",

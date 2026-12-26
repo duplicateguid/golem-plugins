@@ -30,7 +30,7 @@ func newSectionCmd(a *app, cmd *cobra.Command, daysHelp string, draw sectionDraw
 			return err
 		}
 		v := a.newView()
-		if err := draw(v, runs, scans, opts); err != nil {
+		if err := draw(v, stats.PrintableRuns(runs), stats.PrintableScans(scans), opts); err != nil {
 			return err
 		}
 		v.print(cmd.OutOrStdout())

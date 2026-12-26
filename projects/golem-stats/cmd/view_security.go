@@ -132,17 +132,22 @@ func (v *view) scanFields(s stats.SecuritySummary) {
 	if f.DBKnown {
 		database = fmt.Sprintf("database %s old at that scan", age(f.DBAge))
 	}
-	v.field("Last scan", fmt.Sprintf("%s, %s, %d scans in the period", v.ago(f.Last), database, s.Scans))
+	v.field("Last scan", fmt.Sprintf("%s, %s, %s in the period", v.ago(f.Last), database, stats.NounScan.Count(s.Scans)))
 	v.field("Scan coverage", v.coverage(s.Coverage))
-	v.field("With symbols", fmt.Sprintf("%d of %d targets (%d%%)",
-		s.WithSymbols, s.Targets, int(math.Round(s.SymbolShare()*100))))
+	v.field("With symbols", fmt.Sprintf("%d of %s (%d%%)",
+		s.WithSymbols, stats.NounTarget.Count(s.Targets), int(math.Round(s.SymbolShare()*100))))
 }
 
 func (v *view) coverage(c stats.Coverage) string {
 	if c.Images == 0 {
 		return v.paint(palette.Muted, "not available, the runs of the period name no images")
 	}
-	value := fmt.Sprintf("%d of %d images built have a scan (%d%%)", c.Scanned(), c.Images, int(c.Share()*100))
+	have := "have"
+	if c.Images == 1 {
+		have = "has"
+	}
+	value := fmt.Sprintf("%d of %s built %s a scan (%d%%)",
+		c.Scanned(), stats.NounImage.Count(c.Images), have, int(c.Share()*100))
 	if len(c.Missing) > 0 {
 		names := make([]string, len(c.Missing))
 		for i, m := range c.Missing {

@@ -88,7 +88,7 @@ func (v *view) repo(r report) {
 	trend := v.trend(r.history, r.days)
 	head := v.strong(palette.Brand, v.repoName(r.runs[0].Repo)) + "  " + v.paint(palette.Muted, r.period)
 	if trend.any() {
-		head += v.paint(palette.Muted, fmt.Sprintf(", arrows against the %d days before", r.days))
+		head += v.paint(palette.Muted, ", arrows against the "+stats.NounDay.Count(r.days)+" before")
 	}
 	v.line(head)
 	v.totals(s, "typical "+s.Main, trend)
@@ -289,13 +289,6 @@ func age(d time.Duration) string {
 
 func workName(w stats.Work) string {
 	return ansi.Truncate(strings.TrimSpace(w.Name+" "+w.Kind), workNameWidth, "…")
-}
-
-func times(n int) string {
-	if n == 1 {
-		return "once"
-	}
-	return fmt.Sprintf("%d times", n)
 }
 
 func percent(s stats.Summary) string {

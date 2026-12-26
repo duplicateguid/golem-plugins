@@ -163,7 +163,7 @@ func (a *app) gather(from source, opts showOptions) (report, error) {
 	r := report{runs: history, history: history, scans: scans, days: opts.days, period: "all time"}
 	if opts.days > 0 {
 		r.runs = stats.Since(history, since(a.now(), opts.days))
-		r.period = fmt.Sprintf("last %d days", opts.days)
+		r.period = "last " + stats.NounDay.Count(opts.days)
 	}
 	return r, nil
 }
@@ -173,6 +173,8 @@ func (a *app) show(out io.Writer, from source, opts showOptions) error {
 	if err != nil {
 		return err
 	}
+	// Only the terminal needs this: JSON escapes what it prints.
+	r.runs, r.history, r.scans = stats.PrintableRuns(r.runs), stats.PrintableRuns(r.history), stats.PrintableScans(r.scans)
 	v := a.newView()
 	switch {
 	case len(r.runs) == 0:

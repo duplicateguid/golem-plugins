@@ -49,16 +49,16 @@ func recoveryPiece(rel Reliability) piece {
 	if rel.Recoveries == 0 {
 		return piece{classMuted, "no failed run was followed by a pass"}
 	}
-	return piece{classText, fmt.Sprintf("typically %s from a failure to the next pass (%d times)",
-		FormatSeconds(rel.Recovery), rel.Recoveries)}
+	return piece{classText, fmt.Sprintf("typically %s from a failure to the next pass (%s)",
+		FormatSeconds(rel.Recovery), Times(rel.Recoveries))}
 }
 
 func stoppedPiece(rel Reliability) piece {
 	if rel.Stopped == 0 {
 		return piece{classMuted, "no run was stopped"}
 	}
-	return piece{classText, fmt.Sprintf("%d of %d runs (%d%%), typically after %s",
-		rel.Stopped, rel.Runs, int(math.Round(rel.StoppedShare()*100)), FormatSeconds(rel.StoppedTypical))}
+	return piece{classText, fmt.Sprintf("%d of %s (%d%%), typically after %s",
+		rel.Stopped, NounRun.Count(rel.Runs), int(math.Round(rel.StoppedShare()*100)), FormatSeconds(rel.StoppedTypical))}
 }
 
 func trendPiece(history []Run, now time.Time) piece {
@@ -131,7 +131,7 @@ func (c *card) versions(all []VersionTiming) {
 	rows := make([]listRow, len(all))
 	for i, t := range all {
 		rows[i] = listRow{t.Version, []piece{
-			{classText, FormatSeconds(t.Typical)}, {classMuted, fmt.Sprintf("typical of %d runs", t.Runs)},
+			{classText, FormatSeconds(t.Typical)}, {classMuted, "typical of " + NounRun.Count(t.Runs)},
 		}}
 	}
 	// The latest versions tell the most.

@@ -157,10 +157,10 @@ func (c *card) scanFields(s SecuritySummary) {
 	if f.DBKnown {
 		database = fmt.Sprintf("database %s old at that scan", age(f.DBAge))
 	}
-	c.field("Last scan", piece{classText, fmt.Sprintf("%s, %s, %d scans in the period", ago(f.Age), database, s.Scans)})
+	c.field("Last scan", piece{classText, fmt.Sprintf("%s, %s, %s in the period", ago(f.Age), database, NounScan.Count(s.Scans))})
 	c.field("Scan coverage", piece{classMuted, "not available, CI runs name no images"})
-	c.field("With symbols", piece{classText, fmt.Sprintf("%d of %d targets (%d%%)",
-		s.WithSymbols, s.Targets, int(math.Round(s.SymbolShare()*100)))})
+	c.field("With symbols", piece{classText, fmt.Sprintf("%d of %s (%d%%)",
+		s.WithSymbols, NounTarget.Count(s.Targets), int(math.Round(s.SymbolShare()*100)))})
 }
 
 func ago(d time.Duration) string {

@@ -90,7 +90,7 @@ func listCI(out io.Writer, dir string) error {
 		return err
 	}
 	for _, r := range runs {
-		say(out, "%s\t%d", r.ID, r.Attempt)
+		say(out, "%s\t%d", stats.Printable(r.ID), r.Attempt)
 	}
 	return nil
 }

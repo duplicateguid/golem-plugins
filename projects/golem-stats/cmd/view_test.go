@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -125,7 +126,7 @@ func TestOverviewSecurity(t *testing.T) {
 			[]string{
 				"1 critical, 2 high, 3 medium, 4 low, 5 negligible, 6 unknown", "7 of 21 (33%)",
 				"web image", "2d ago, database age unknown", "Single findings", "not available",
-				"runs of the period name no images", "no number of packages", "0 of 1 targets (0%)",
+				"runs of the period name no images", "no number of packages", "0 of 1 target (0%)",
 			},
 			[]string{"Time to fix  "},
 		},
@@ -164,8 +165,8 @@ func TestOverviewFindings(t *testing.T) {
 	save(day, 300, findings[1:])
 	assertOutput(t, fx.mustRun(t, cmdShow), []string{
 		"from 7 to 6 open in 2 scans", "0 new, 1 fixed", "median high 9.0 days (1 fixed)", "CVE-1 high pkg1 in web image",
-		"first seen 10d ago", "and 1 more", "300, first 400", "database 1d old", "1 of 1 images built have a scan (100%)",
-		"1 of 1 targets (100%)",
+		"first seen 10d ago", "and 1 more", "300, first 400", "database 1d old", "1 of 1 image built has a scan (100%)",
+		"1 of 1 target (100%)",
 	}, []string{"Single findings"})
 	assertOutput(t, fx.mustRun(t, cmdShow, flagAll), []string{filepath.Base(fx.repo) + " web image"}, nil)
 }
@@ -200,7 +201,7 @@ func TestReliabilitySection(t *testing.T) {
 	history[4].Source, history[4].Attempt = stats.SourceCI, 2
 	r := report{runs: history[1:], history: history, days: 30}
 	one := []string{
-		"same commit: once", "1 CI runs passed on a rerun", "1m 00s in failed runs", "from a failure to the next pass",
+		"same commit: once", "1 CI run passed on a rerun", "1m 00s in failed runs", "from a failure to the next pass",
 		"1 of 4 runs (25%), typically after 1m 00s", "(was 1m 00s)", "(was 100%)", "1, 0.2 a week", "after a build",
 		"most at 12:00", "Mon-Sun, most on ", "2.0 at once", "1.17.0",
 	}
@@ -321,4 +322,49 @@ func TestAchievementLines(t *testing.T) {
 			assertOutput(t, ansi.Strip(v.String()), tt.want, tt.not)
 		})
 	}
+}
+
+// What the files hold reaches the terminal without what could control it. JSON
+// keeps it, escaped.
+func TestSavedTextCannotControlTheTerminal(t *testing.T) {
+	const (
+		clear = "\x1b[2J"
+		bell  = "\x07"
+	)
+	fx := newFixture(t)
+	appendLine(t, filepath.Join(fx.configDir, stats.DirName), fx.repo, stats.Run{
+		Schema: stats.Schema, Repo: fx.repo, At: testNow.Add(-time.Hour), Command: "build", Result: stats.Passed,
+		Seconds: 5, Gol: "1.18.0" + clear + bell, Commit: "abc" + bell,
+		Steps: []stats.Step{{Name: "Build" + clear, Result: stats.Passed, Seconds: 5, Items: []stats.Item{
+			{Kind: stats.KindImage, Name: "web" + clear, Seconds: 5, Result: stats.Passed}}}},
+	})
+	appendLine(t, filepath.Join(fx.configDir, stats.ScanDirName), fx.repo, stats.Scan{
+		Schema: stats.ScanSchema, Repo: fx.repo, At: testNow.Add(-time.Hour),
+		Targets: []stats.Target{{
+			Name: "web" + clear, Kind: stats.KindImage, Counts: stats.Counts{High: 1},
+			Findings: []stats.Finding{{ID: "CVE-1" + clear, Severity: stats.SeverityHigh, Package: "pkg" + bell}},
+		}},
+	})
+	raw := func(args ...string) string {
+		t.Helper()
+		root := newRootCmd(fx.app)
+		var out bytes.Buffer
+		root.SetOut(&out)
+		root.SetErr(&out)
+		root.SetArgs(args)
+		if err := root.Execute(); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+		return out.String()
+	}
+	for _, args := range [][]string{{cmdShow}, {cmdShow, flagAll}, {cmdSecurity}, {cmdAchievements}} {
+		out := raw(args...)
+		assertOutput(t, out, nil, []string{clear, bell})
+		if args[0] == cmdAchievements {
+			continue
+		}
+		assertOutput(t, out, []string{"web[2J"}, nil)
+	}
+	assertOutput(t, raw(cmdShow), []string{"1.18.0[2J", "CVE-1[2J high pkg in web[2J image"}, nil)
+	assertOutput(t, raw(cmdShow, "--json"), []string{`1.18.0\u001b[2J\u0007`}, []string{clear, bell})
 }

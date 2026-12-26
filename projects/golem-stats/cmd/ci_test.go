@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -117,5 +118,23 @@ func TestCIErrors(t *testing.T) {
 				t.Errorf("usage error = %v, want %v", !tt.usage, tt.usage)
 			}
 		})
+	}
+}
+
+// The file is in a branch that others can write to.
+func TestCIListDropsUnprintableCharacters(t *testing.T) {
+	dir := t.TempDir()
+	line, err := json.Marshal(stats.Run{
+		Schema: stats.Schema, Repo: "r", Source: stats.SourceCI, ID: "42\x1b[2J", Attempt: 1,
+		At: testNow, Command: "ci", Result: stats.Passed,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, stats.CIRunsFile), append(line, '\n'), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := runCI(nil, "", "--dir", dir, "--list"); err != nil || out != "42[2J\t1\n" {
+		t.Errorf("list = %q, %v", out, err)
 	}
 }
