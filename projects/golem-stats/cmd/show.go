@@ -20,6 +20,7 @@ const (
 	// pipedWidth is used when the output is not a terminal, where nothing wraps.
 	pipedWidth = 120
 	configFile = "config.yaml"
+	daysUsage  = "Cover this many days, or everything with 0"
 )
 
 type showOptions struct {
@@ -72,28 +73,42 @@ Security scans are saved by gol validate security.`,
 		Args:        usageArgs(cobra.NoArgs),
 		Annotations: map[string]string{annotationDefault: "true"},
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			if opts.days < 0 {
-				return exitError{errors.New("--days cannot be negative"), errUsage}
-			}
-			configDir, err := a.configDir(cmd)
+			from, err := a.source(cmd, opts.days)
 			if err != nil {
 				return err
 			}
-			workDir, err := os.Getwd()
-			if err != nil {
-				return fmt.Errorf("failed to get working directory: %w", err)
-			}
-			from := source{configDir, stats.RepoID(cmd.Context(), workDir)}
 			if opts.clear {
 				return clearRuns(cmd.OutOrStdout(), from, opts.all)
 			}
 			return a.show(cmd.OutOrStdout(), from, opts)
 		},
 	}
-	cmd.Flags().BoolVar(&opts.all, "all", false, "Cover every repository on this machine")
-	cmd.Flags().IntVar(&opts.days, "days", defaultDays, "Cover this many days, or everything with 0")
+	addScopeFlags(cmd, &opts.all, &opts.days, daysUsage)
 	cmd.Flags().BoolVar(&opts.clear, "clear", false, "Delete the runs and scans of this repository, or of all with --all")
 	return cmd
+}
+
+// addScopeFlags adds the flags that choose what a report covers.
+func addScopeFlags(cmd *cobra.Command, all *bool, days *int, daysHelp string) {
+	cmd.Flags().BoolVar(all, "all", false, "Cover every repository on this machine")
+	cmd.Flags().IntVar(days, "days", defaultDays, daysHelp)
+}
+
+// source checks the period and finds the files and the repository a command is
+// about.
+func (a *app) source(cmd *cobra.Command, days int) (source, error) {
+	if days < 0 {
+		return source{}, exitError{errors.New("--days cannot be negative"), errUsage}
+	}
+	configDir, err := a.configDir(cmd)
+	if err != nil {
+		return source{}, err
+	}
+	workDir, err := os.Getwd()
+	if err != nil {
+		return source{}, fmt.Errorf("failed to get working directory: %w", err)
+	}
+	return source{configDir, stats.RepoID(cmd.Context(), workDir)}, nil
 }
 
 func (a *app) show(out io.Writer, from source, opts showOptions) error {

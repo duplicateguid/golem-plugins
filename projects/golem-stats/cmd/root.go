@@ -150,7 +150,7 @@ func newRootCmd(a *app) *cobra.Command {
 	}
 	root.SetFlagErrorFunc(func(_ *cobra.Command, err error) error { return exitError{err, errUsage} })
 	addHostFlags(root)
-	root.AddCommand(newShowCmd(a), newCICmd(a))
+	root.AddCommand(newShowCmd(a), newSecurityCmd(a), newAchievementsCmd(a), newCICmd(a))
 	return root
 }
 

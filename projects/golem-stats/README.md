@@ -30,6 +30,8 @@ gol stats              # this repository, last 30 days
 gol stats --all        # every repository on this machine
 gol stats --days 7     # the last week
 gol stats --days 0     # everything that was saved
+gol stats security     # the security stats alone
+gol stats achievements # the achievements alone
 gol stats --clear      # delete the runs and scans of this repository
 ```
 
@@ -96,9 +98,9 @@ By gol version    typical passing run
   1.17.0             1m 09s  36 runs
 
 Achievements  3 of 22 earned
-☆ Ten in a row           ten passing runs without a failure    ━━━━━━━━━━━───  best 8
-☆ Quick fix              back to passing within 2 minutes      ──────────────  fastest 15h 59m
-★ Early bird             a run between 4am and 6am             ━━━━━━━━━━━━━━
+  ≡ Ten in a row           ten passing runs without a failure    ━━━━━━━━━━━───  best 8
+  ↯ Quick fix              back to passing within 2 minutes      ──────────────  fastest 15h 59m
+✓ ☼ Early bird             a run between 4am and 6am             ━━━━━━━━━━━━━━
 ...
 ```
 
@@ -171,8 +173,39 @@ different repositories cannot be compared.
 
 **Achievements** look at everything that was saved, whatever `--days` says. Each
 shows the tier it reached and, with a bar, how far it has come towards the next
-one. A `★` is earned. Those about single findings are left out when no scan keeps
+one. Each has a symbol of its own, in the colour of its tier or muted before it
+is earned, and a `✓` marks an earned one. Those about single findings are left out when no scan keeps
 findings, and Polyglot is only there with `--all`.
+
+### `gol stats security`
+
+Prints the **Security** section of `gol stats` by itself, with the numbers
+described above.
+
+```bash
+gol stats security           # this repository, last 30 days
+gol stats security --all     # every repository on this machine
+gol stats security --days 7  # the last week
+```
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--all` | `false` | Cover every repository on this machine. Targets are named with their repository. |
+| `--days` | `30` | Cover this many days, or everything with `0`. |
+
+### `gol stats achievements`
+
+Prints every achievement as `gol stats` does, by itself.
+
+```bash
+gol stats achievements        # this repository
+gol stats achievements --all  # every repository on this machine
+```
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--all` | `false` | Cover every repository on this machine: each achievement is the best that one repository has, and Polyglot is added. |
+| `--days` | `30` | Accepted as `gol stats` has it, but it changes nothing: achievements look at everything that was saved. A negative number is still a usage error. |
 
 ### `gol stats ci`
 
