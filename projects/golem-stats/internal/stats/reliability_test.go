@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func on(commit, result string, at int, steps ...Step) Run {
+func onCommit(commit, result string, at int, steps ...Step) Run {
 	r := ended("build", result, at, 10, steps...)
 	r.Commit = commit
 	return r
@@ -21,7 +21,7 @@ func TestFlakyWork(t *testing.T) {
 	web := func(result string) Step { return image("Build", "web", result, 1) }
 	lint := func(result string) Step { return Step{Name: "lint", Result: result} }
 	flaky := func(times int) []FlakyWork { return []FlakyWork{{Kind: "image", Name: "web", Times: times}} }
-	other := on("c1", Passed, 20, web(Passed))
+	other := onCommit("c1", Passed, 20, web(Passed))
 	other.Repo = "h/b"
 	tests := []struct {
 		name string
@@ -29,19 +29,19 @@ func TestFlakyWork(t *testing.T) {
 		want []FlakyWork
 	}{
 		{"none", nil, nil},
-		{"same commit", []Run{on("c1", Failed, 1, web(Failed)), on("c1", Passed, 20, web(Passed))}, flaky(1)},
-		{"failures in a row count once", []Run{on("c1", Failed, 1, web(Failed)), on("c1", Failed, 20, web(Failed)), on("c1", Passed, 40, web(Passed)), on("c1", Passed, 60, web(Passed))}, flaky(1)},
-		{"twice", []Run{on("c1", Failed, 1, web(Failed)), on("c1", Passed, 20, web(Passed)), on("c1", Failed, 40, web(Failed)), on("c1", Passed, 60, web(Passed))}, flaky(2)},
-		{"a stopped item changes nothing", []Run{on("c1", Failed, 1, web(Failed)), on("c1", Stopped, 20, web(Stopped)), on("c1", Passed, 40, web(Passed))}, flaky(1)},
-		{"fixed by a commit", []Run{on("c1", Failed, 1, web(Failed)), on("c2", Passed, 20, web(Passed))}, nil},
-		{"no commit", []Run{on("", Failed, 1, web(Failed)), on("", Passed, 20, web(Passed))}, nil},
-		{"another step", []Run{on("c1", Failed, 1, web(Failed)), on("c1", Passed, 20, image("Push", "web", Passed, 1))}, nil},
-		{"another repository", []Run{on("c1", Failed, 1, web(Failed)), other}, nil},
+		{"same commit", []Run{onCommit("c1", Failed, 1, web(Failed)), onCommit("c1", Passed, 20, web(Passed))}, flaky(1)},
+		{"failures in a row count once", []Run{onCommit("c1", Failed, 1, web(Failed)), onCommit("c1", Failed, 20, web(Failed)), onCommit("c1", Passed, 40, web(Passed)), onCommit("c1", Passed, 60, web(Passed))}, flaky(1)},
+		{"twice", []Run{onCommit("c1", Failed, 1, web(Failed)), onCommit("c1", Passed, 20, web(Passed)), onCommit("c1", Failed, 40, web(Failed)), onCommit("c1", Passed, 60, web(Passed))}, flaky(2)},
+		{"a stopped item changes nothing", []Run{onCommit("c1", Failed, 1, web(Failed)), onCommit("c1", Stopped, 20, web(Stopped)), onCommit("c1", Passed, 40, web(Passed))}, flaky(1)},
+		{"fixed by a commit", []Run{onCommit("c1", Failed, 1, web(Failed)), onCommit("c2", Passed, 20, web(Passed))}, nil},
+		{"no commit", []Run{onCommit("", Failed, 1, web(Failed)), onCommit("", Passed, 20, web(Passed))}, nil},
+		{"another step", []Run{onCommit("c1", Failed, 1, web(Failed)), onCommit("c1", Passed, 20, image("Push", "web", Passed, 1))}, nil},
+		{"another repository", []Run{onCommit("c1", Failed, 1, web(Failed)), other}, nil},
 		{"most first, then by name", []Run{
-			on("c1", Failed, 1, web(Failed), lint(Failed), image("Push", "api", Failed, 1)),
-			on("c1", Passed, 20, web(Passed), lint(Passed), image("Push", "api", Passed, 1)),
-			on("c2", Failed, 40, web(Failed)),
-			on("c2", Passed, 60, web(Passed)),
+			onCommit("c1", Failed, 1, web(Failed), lint(Failed), image("Push", "api", Failed, 1)),
+			onCommit("c1", Passed, 20, web(Passed), lint(Passed), image("Push", "api", Passed, 1)),
+			onCommit("c2", Failed, 40, web(Failed)),
+			onCommit("c2", Passed, 60, web(Passed)),
 		}, []FlakyWork{{Kind: "image", Name: "web", Times: 2}, {Kind: "image", Name: "api", Times: 1}, {Name: "lint", Times: 1}}},
 		{"CI runs have no flaky work", []Run{ciEnded(TriggerMain, Failed, 1, 1), ciEnded(TriggerMain, Passed, 20, 1)}, nil},
 	}
