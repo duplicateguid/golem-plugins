@@ -257,6 +257,32 @@ func TestImagesUsage(t *testing.T) {
 	}
 }
 
+// A command that fails for its flags or data does not ask the terminal.
+func TestImagesNotAsked(t *testing.T) {
+	for _, tt := range []struct {
+		name, configDir string
+		args            []string
+	}{
+		{"days", "unused", []string{"--days", "-1"}},
+		{"no config directory", "", nil},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			fx := newFixture(t)
+			fx.app.getenv = func(name string) string {
+				return map[string]string{envTerm: "xterm", ident.EnvConfigDir: tt.configDir}[name]
+			}
+			fx.app.toTerminal = func() bool { return true }
+			fx.app.openConsole = func() (console, error) {
+				t.Error("the terminal was opened")
+				return &fakeConsole{}, nil
+			}
+			if _, err := fx.run(append([]string{cmdAchievements}, tt.args...)...); err == nil {
+				t.Error("no error")
+			}
+		})
+	}
+}
+
 // The images hold the badges, in pieces that a terminal accepts.
 func TestImageSequences(t *testing.T) {
 	a := stats.Achievement{ID: stats.IDTenInARow, Name: "Ten", Progress: 1}

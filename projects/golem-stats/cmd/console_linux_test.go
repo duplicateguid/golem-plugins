@@ -190,7 +190,7 @@ func TestConsoleHelper(t *testing.T) {
 // The whole command, with stdin from elsewhere and a terminal that replies as
 // recorded.
 func TestCommandInTerminal(t *testing.T) {
-	const ctrlC, ctrlBackslash = "\x03", "\x1c"
+	const ctrlC, ctrlBackslash, ctrlZ = "\x03", "\x1c", "\x1a"
 	for _, tt := range []struct {
 		name  string
 		reply string
@@ -201,6 +201,8 @@ func TestCommandInTerminal(t *testing.T) {
 		code int
 		// killed is the signal that ends the command.
 		killed syscall.Signal
+		// stops tells that the command is stopped before it goes on.
+		stops bool
 	}{
 		{name: "kitty", reply: replyKitty, want: "\x1b_Ga=T"},
 		{name: "no images", reply: replyPlain, want: "≡"},
@@ -209,6 +211,8 @@ func TestCommandInTerminal(t *testing.T) {
 		{name: "Ctrl+C in a silent one", reply: ctrlC, want: "status 1", code: exitFailed},
 		// Go ends a program with this status when it gets SIGQUIT.
 		{name: "quit key", reply: ctrlBackslash + replyKitty, code: 2},
+		{name: "Ctrl+Z", reply: ctrlZ + replyKitty, want: "\x1b_Ga=T", stops: true},
+		{name: "stopped", signal: unix.SIGTSTP, reply: replyKitty, want: "\x1b_Ga=T", stops: true},
 		{name: "terminated", signal: unix.SIGTERM, reply: replyKitty, killed: unix.SIGTERM},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -245,6 +249,15 @@ func TestCommandInTerminal(t *testing.T) {
 			if _, err := io.WriteString(terminal, tt.reply); err != nil {
 				t.Fatal(err)
 			}
+			if tt.stops {
+				waitStopped(t, cmd.Process.Pid)
+				if stopped := modeOf(t, c); stopped != before {
+					t.Errorf("mode while stopped = %+v, want %+v", stopped, before)
+				}
+				if err := cmd.Process.Signal(unix.SIGCONT); err != nil {
+					t.Fatal(err)
+				}
+			}
 			if tt.want != "" {
 				out := readUntil(t, terminal, fmt.Sprintf("status %d", tt.code))
 				if !strings.Contains(out, tt.want) {
@@ -270,6 +283,25 @@ func TestCommandInTerminal(t *testing.T) {
 			}
 		})
 	}
+}
+
+// waitStopped waits for the command to be stopped, as a shell would see it.
+func waitStopped(t *testing.T, pid int) {
+	t.Helper()
+	for end := time.Now().Add(20 * time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+		var status unix.WaitStatus
+		got, err := unix.Wait4(pid, &status, unix.WUNTRACED|unix.WNOHANG, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got == pid {
+			if !status.Stopped() {
+				t.Fatalf("the command ended instead of stopping: %v", status)
+			}
+			return
+		}
+	}
+	t.Fatal("the command did not stop")
 }
 
 func mustDup(t *testing.T, fd int) int {
