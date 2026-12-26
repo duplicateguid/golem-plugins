@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	noScans     = "No security scans saved yet. Run gol validate security (gol 1.17.0 or newer saves them)."
+	noScans     = "No security scans saved yet. Run gol validate security (gol 1.18.0 or newer saves them)."
 	noneOpen    = "none open"
 	sparkPoints = 40
 )

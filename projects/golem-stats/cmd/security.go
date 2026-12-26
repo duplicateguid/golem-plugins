@@ -17,7 +17,8 @@ Security scans are saved by gol validate security.`,
 		Example: `  gol stats security
   gol stats security --all      # every repository on this machine
   gol stats security --days 7   # the last week`,
-	}, daysUsage, func(v *view, runs []stats.Run, scans []stats.Scan, opts sectionOptions) {
+	}, daysUsage, func(v *view, runs []stats.Run, scans []stats.Scan, opts sectionOptions) error {
 		v.securitySection(scans, runs, opts.days, opts.all)
+		return nil
 	})
 }

@@ -47,6 +47,11 @@ type view struct {
 	loc *time.Location
 	// home is shown as ~ in the names of repositories without a remote.
 	home string
+	// badges draws the badges of the achievements as images, or is nil where
+	// their symbols are drawn.
+	badges *badgeImages
+	// images are the escape sequences of the images in the report.
+	images []placedImage
 }
 
 func (v *view) line(s string) {
@@ -212,27 +217,44 @@ func achievementMark(a stats.Achievement) string {
 	return unearnedMark
 }
 
-// achievement draws one: the tier it reached, what is next and how far that is.
-func (v *view) achievement(a stats.Achievement) {
-	about := a.About
+// nextTier tells what an achievement is for, or once it has a tier, which one is
+// next.
+func nextTier(a stats.Achievement) string {
 	switch next := slices.Index(a.Tiers, a.Tier) + 1; {
 	case a.Tier == "":
+		return a.About
 	case next < len(a.Tiers):
-		about = "next: " + a.Tiers[next]
+		return "next: " + a.Tiers[next]
 	default:
-		about = "every tier earned"
+		return "every tier earned"
+	}
+}
+
+// achievement draws one: the tier it reached, what is next and how far that is.
+func (v *view) achievement(a stats.Achievement) {
+	if v.badges != nil && v.achievementImage(a) {
+		return
 	}
 	symbol, role := achievementSymbol(a)
-	start := v.paint(palette.Success, achievementMark(a)+" ") + v.strong(role, symbol+" ") +
-		v.paint(palette.Text, padRight(a.Name, achievementName)) +
-		v.paint(palette.SubText, padRight(a.Tier, achievementTier)) + v.paint(palette.Muted, padRight(about, achievementText))
+	v.line(v.paint(palette.Success, achievementMark(a)+" ") + v.strong(role, symbol+" ") +
+		v.achievementTitle(a) + v.paint(palette.Muted, padRight(nextTier(a), achievementText)) + v.achievementProgress(a))
+}
+
+// achievementTitle is the name of an achievement and the tier it reached.
+func (v *view) achievementTitle(a stats.Achievement) string {
+	return v.paint(palette.Text, padRight(a.Name, achievementName)) +
+		v.paint(palette.SubText, padRight(a.Tier, achievementTier))
+}
+
+// achievementProgress is how far an achievement has come, with a bar where there
+// is room for it.
+func (v *view) achievementProgress(a stats.Achievement) string {
 	if v.width < widthForGoalBar {
-		v.line(start + v.paint(palette.Muted, a.Now))
-		return
+		return v.paint(palette.Muted, a.Now)
 	}
 	full := int(a.Progress * goalBarWidth)
 	left := strings.Repeat("─", goalBarWidth-full)
-	v.line(start + v.paint(palette.Update, strings.Repeat("━", full)) + v.paint(palette.Muted, left+"  "+a.Now))
+	return v.paint(palette.Update, strings.Repeat("━", full)) + v.paint(palette.Muted, left+"  "+a.Now)
 }
 
 // repoName shortens the name of a repository for people.
