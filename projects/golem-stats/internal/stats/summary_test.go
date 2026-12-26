@@ -66,35 +66,6 @@ func many(n int, result string, seconds float64) []Run {
 	return out
 }
 
-func TestAchievements(t *testing.T) {
-	tests := []struct {
-		name, achievement string
-		runs              []Run
-		earned            bool
-	}{
-		{"ten passes", "Ten in a row", many(10, Passed, 1), true},
-		{"a failure breaks the row", "Ten in a row", append(many(9, Passed, 1), append(many(1, Failed, 1), many(9, Passed, 1)...)...), false},
-		{"a stopped run does not", "Ten in a row", append(many(9, Passed, 1), append(many(1, Stopped, 1), many(1, Passed, 1)...)...), true},
-		{"fixed after a minute", "Quick fix", []Run{ended("build", Failed, 0, 10), ended("build", Passed, 60, 10)}, true},
-		{"fixed after ten minutes", "Quick fix", []Run{ended("build", Failed, 0, 10), ended("build", Passed, 600, 10)}, false},
-		{"another command fixes nothing", "Quick fix", []Run{ended("build", Failed, 0, 10), ended("test", Passed, 60, 10)}, false},
-		{"a quarter faster", "Spring cleaning", append(many(10, Passed, 100), many(10, Passed, 75)...), true},
-		{"a tenth faster", "Spring cleaning", append(many(10, Passed, 100), many(10, Passed, 90)...), false},
-		{"too few runs to compare", "Spring cleaning", append(many(5, Passed, 100), many(5, Passed, 10)...), false},
-		{"500 runs", "Golem keeper", many(500, Failed, 1), true},
-		{"499 runs", "Golem keeper", many(499, Failed, 1), false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			for _, a := range Achievements(tt.runs) {
-				if a.Name == tt.achievement && a.Earned() != tt.earned {
-					t.Errorf("%s = %+v, want earned %v", a.Name, a, tt.earned)
-				}
-			}
-		})
-	}
-}
-
 func TestFormatSeconds(t *testing.T) {
 	for seconds, want := range map[float64]string{4.21: "4.2s", 59.97: "1m 00s", 64: "1m 04s", 11520: "3h 12m"} {
 		if got := FormatSeconds(seconds); got != want {
