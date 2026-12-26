@@ -224,12 +224,3 @@ func TestFurther(t *testing.T) {
 		t.Errorf("a tier counts for more than progress: %+v, %+v", bronze, none)
 	}
 }
-
-func TestPlural(t *testing.T) {
-	tests := map[int]string{0: "0 images", 1: "1 image", 2: "2 images"}
-	for n, want := range tests {
-		if got := plural(n, "image", "images"); got != want {
-			t.Errorf("plural(%d) = %q, want %q", n, got, want)
-		}
-	}
-}

@@ -20,6 +20,9 @@ const (
 	perRepository = "per repository only, run gol stats in one"
 )
 
+// ciRun is a run of a workflow in CI.
+var ciRun = stats.Noun{One: "CI run", Many: "CI runs"}
+
 // trendNotes are how the pass rate and the typical time changed, painted, or
 // empty when that is not known or nothing changed.
 type trendNotes struct{ passed, typical string }
@@ -135,12 +138,12 @@ func (v *view) work(s stats.Summary, flaky []stats.FlakyWork) {
 	fails := make([]string, 0, 1+listLength)
 	fails = append(fails, v.strong(palette.Text, "Fails most"))
 	for _, w := range s.FailsMost[:min(listLength, len(s.FailsMost))] {
-		fails = append(fails, v.workLine(w, palette.Danger, times(w.Failed)))
+		fails = append(fails, v.workLine(w, palette.Danger, stats.Times(w.Failed)))
 	}
 	flakes := make([]string, 0, 1+listLength)
 	flakes = append(flakes, v.strong(palette.Text, "Flaky"))
 	for _, f := range flaky[:min(listLength, len(flaky))] {
-		flakes = append(flakes, v.workLine(stats.Work{Kind: f.Kind, Name: f.Name}, palette.Update, times(f.Times)))
+		flakes = append(flakes, v.workLine(stats.Work{Kind: f.Kind, Name: f.Name}, palette.Update, stats.Times(f.Times)))
 	}
 	v.columns(slow, fails, flakes)
 }
@@ -209,17 +212,18 @@ func (v *view) flakyField(rel stats.Reliability, all bool) {
 	names := make([]string, 0, len(rel.Flaky))
 	for _, f := range rel.Flaky {
 		total += f.Times
-		names = append(names, v.repoName(f.Repo)+" "+workName(stats.Work{Kind: f.Kind, Name: f.Name})+" "+times(f.Times))
+		work := workName(stats.Work{Kind: f.Kind, Name: f.Name})
+		names = append(names, v.repoName(f.Repo)+" "+work+" "+stats.Times(f.Times))
 	}
 	if total > 0 {
-		value = "failed, then passed on the same commit: " + times(total)
+		value = "failed, then passed on the same commit: " + stats.Times(total)
 		// The list of one repository already names the flaky work.
 		if all {
 			value += " (" + listed(names) + ")"
 		}
 	}
 	if rel.FlakyReruns > 0 {
-		value += fmt.Sprintf(" · %d CI runs passed on a rerun", rel.FlakyReruns)
+		value += " · " + ciRun.Count(rel.FlakyReruns) + " passed on a rerun"
 	}
 	v.field("Flaky", value)
 }
@@ -245,15 +249,16 @@ func (v *view) recovery(rel stats.Reliability) string {
 		return v.paint(palette.Muted, "no failed run was followed by a pass")
 	}
 	return fmt.Sprintf("typically %s from a failure to the next pass (%s)",
-		stats.FormatSeconds(rel.Recovery), times(rel.Recoveries))
+		stats.FormatSeconds(rel.Recovery), stats.Times(rel.Recoveries))
 }
 
 func (v *view) stopped(rel stats.Reliability) string {
 	if rel.Stopped == 0 {
 		return v.paint(palette.Muted, "no run was stopped")
 	}
-	return fmt.Sprintf("%d of %d runs (%d%%), typically after %s",
-		rel.Stopped, rel.Runs, int(math.Round(rel.StoppedShare()*100)), stats.FormatSeconds(rel.StoppedTypical))
+	return fmt.Sprintf("%d of %s (%d%%), typically after %s",
+		rel.Stopped, stats.NounRun.Count(rel.Runs),
+		int(math.Round(rel.StoppedShare()*100)), stats.FormatSeconds(rel.StoppedTypical))
 }
 
 func (v *view) trendText(history []stats.Run, days int) string {
@@ -272,8 +277,8 @@ func (v *view) trendText(history []stats.Run, days int) string {
 	if t.Before.Typical > 0 {
 		typical += " (was " + stats.FormatSeconds(t.Before.Typical) + ")"
 	}
-	return fmt.Sprintf("%s, %d%% passed (was %d%%), over %d days",
-		typical, int(t.Now.PassRate()*100), int(t.Before.PassRate()*100), days)
+	return fmt.Sprintf("%s, %d%% passed (was %d%%), over %s",
+		typical, int(t.Now.PassRate()*100), int(t.Before.PassRate()*100), stats.NounDay.Count(days))
 }
 
 func (v *view) deploys(d stats.Deploys) string {
@@ -336,6 +341,6 @@ func (v *view) versions(all []stats.VersionTiming) {
 	v.field("By gol version", v.paint(palette.Muted, "typical passing run"))
 	for _, t := range all {
 		v.line(fmt.Sprintf("  %s %8s", padRight(t.Version, achievementName), stats.FormatSeconds(t.Typical)) +
-			v.paint(palette.Muted, fmt.Sprintf("  %d runs", t.Runs)))
+			v.paint(palette.Muted, "  "+stats.NounRun.Count(t.Runs)))
 	}
 }

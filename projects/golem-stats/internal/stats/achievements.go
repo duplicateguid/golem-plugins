@@ -6,8 +6,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode"
-	"unicode/utf8"
 )
 
 // Groups of achievements.
@@ -417,7 +415,7 @@ func upToDateAchievement(runs []Run) Achievement {
 		if first == "" {
 			first = r.Gol
 		}
-		a.Now = "on " + printable(r.Gol)
+		a.Now = "on " + Printable(r.Gol)
 		if r.Gol != first {
 			a.Progress = 1
 		}
@@ -429,25 +427,6 @@ func polyglotAchievement(repos int) Achievement {
 	a := runAchievement(IDPolyglot, "Polyglot", "runs in five repositories")
 	a.Now = plural(repos, "repository", "repositories")
 	return a.counted(repos, polyglotGoal)
-}
-
-// printable drops what a terminal would not show as text from a saved string:
-// control and other unprintable characters.
-func printable(s string) string {
-	return strings.Map(func(r rune) rune {
-		if r == utf8.RuneError || !unicode.IsPrint(r) {
-			return -1
-		}
-		return r
-	}, s)
-}
-
-// plural is n with the noun that goes with it.
-func plural(n int, one, many string) string {
-	if n == 1 {
-		return "1 " + one
-	}
-	return fmt.Sprintf("%d %s", n, many)
 }
 
 // longestStreak counts passing runs in a row. A stopped run changes nothing.
