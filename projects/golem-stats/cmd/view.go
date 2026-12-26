@@ -87,7 +87,7 @@ func (v *view) repo(r report) {
 	}
 	v.line(head)
 	v.totals(s, "typical "+s.Main, trend)
-	v.recent(s.Main, stats.OfCommand(r.runs, s.Main))
+	v.recent(s.Main, latestRuns(r.runs, s.Main))
 	v.work(s, stats.SummarizeReliability(r.runs).Flaky)
 	v.sections(r, false)
 }
@@ -142,14 +142,22 @@ func (v *view) all(r report) {
 	v.sections(r, true)
 }
 
+// openOf is what is open in a repository, and whether it was ever scanned.
+func openOf(scans []stats.Scan, repo string, now time.Time) (stats.Counts, bool) {
+	of := slices.DeleteFunc(slices.Clone(scans), func(s stats.Scan) bool { return s.Repo != repo })
+	if len(of) == 0 {
+		return stats.Counts{}, false
+	}
+	return stats.SummarizeSecurity(of, nil, time.Time{}, now).Open, true
+}
+
 // criticalHigh is the open critical and high findings of a repository, as
 // "1/3", or a dash when it was never scanned.
 func (v *view) criticalHigh(scans []stats.Scan, repo string) string {
-	of := slices.DeleteFunc(slices.Clone(scans), func(s stats.Scan) bool { return s.Repo != repo })
-	if len(of) == 0 {
+	open, scanned := openOf(scans, repo, v.now)
+	if !scanned {
 		return noValue
 	}
-	open := stats.SummarizeSecurity(of, nil, time.Time{}, v.now).Open
 	return fmt.Sprintf("%d/%d", open.Critical, open.High)
 }
 
