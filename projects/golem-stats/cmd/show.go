@@ -21,11 +21,25 @@ const (
 	pipedWidth = 120
 	configFile = "config.yaml"
 	daysUsage  = "Cover this many days, or everything with 0"
+
+	flagJSON    = "json"
+	flagNoIcons = "no-icons"
 )
 
 type showOptions struct {
-	all, clear bool
-	days       int
+	all, clear, json, noIcons bool
+	days                      int
+}
+
+// check rejects flags that say nothing together.
+func (o showOptions) check() error {
+	switch {
+	case o.json && o.clear:
+		return exitError{errors.New("--json cannot be used with --clear"), errUsage}
+	case o.noIcons && !o.json:
+		return exitError{errors.New("--no-icons needs --json"), errUsage}
+	}
+	return nil
 }
 
 // source is where the runs are, and the repository that is asked about.
@@ -64,27 +78,39 @@ reliability and time stats and every achievement follow.
 The numbers come from the runs on this machine. Runs in CI are not saved. Set
 save-stats to false in config.yaml to stop saving them.
 
-Security scans are saved by gol validate security.`,
+Security scans are saved by gol validate security.
+
+With --json it prints the same as one JSON object, for other programs to read.
+The README of the plugin describes it.`,
 		Example: `  gol stats
   gol stats --all        # every repository on this machine
   gol stats --days 7     # the last week
   gol stats --days 0     # everything
+  gol stats --json       # everything as JSON
   gol stats --clear      # delete the runs and scans of this repository`,
 		Args:        usageArgs(cobra.NoArgs),
 		Annotations: map[string]string{annotationDefault: "true"},
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := opts.check(); err != nil {
+				return err
+			}
 			from, err := a.source(cmd, opts.days)
 			if err != nil {
 				return err
 			}
-			if opts.clear {
+			switch {
+			case opts.clear:
 				return clearRuns(cmd.OutOrStdout(), from, opts.all)
+			case opts.json:
+				return a.showJSON(cmd.OutOrStdout(), from, opts)
 			}
 			return a.show(cmd.OutOrStdout(), from, opts)
 		},
 	}
 	addScopeFlags(cmd, &opts.all, &opts.days, daysUsage)
 	cmd.Flags().BoolVar(&opts.clear, "clear", false, "Delete the runs and scans of this repository, or of all with --all")
+	cmd.Flags().BoolVar(&opts.json, flagJSON, false, "Print everything as one JSON object")
+	cmd.Flags().BoolVar(&opts.noIcons, flagNoIcons, false, "Leave the badges out of --json")
 	return cmd
 }
 
@@ -94,11 +120,28 @@ func addScopeFlags(cmd *cobra.Command, all *bool, days *int, daysHelp string) {
 	cmd.Flags().IntVar(days, "days", defaultDays, daysHelp)
 }
 
+// checkDays rejects a period that there is none of.
+func checkDays(days int) error {
+	if days < 0 {
+		return exitError{errors.New("--days cannot be negative"), errUsage}
+	}
+	return nil
+}
+
+// since is where a period of days that ends now begins, or zero when days is 0,
+// which covers everything.
+func since(now time.Time, days int) time.Time {
+	if days <= 0 {
+		return time.Time{}
+	}
+	return now.AddDate(0, 0, -days)
+}
+
 // source checks the period and finds the files and the repository a command is
 // about.
 func (a *app) source(cmd *cobra.Command, days int) (source, error) {
-	if days < 0 {
-		return source{}, exitError{errors.New("--days cannot be negative"), errUsage}
+	if err := checkDays(days); err != nil {
+		return source{}, err
 	}
 	configDir, err := a.configDir(cmd)
 	if err != nil {
@@ -111,23 +154,31 @@ func (a *app) source(cmd *cobra.Command, days int) (source, error) {
 	return source{configDir, stats.RepoID(cmd.Context(), workDir)}, nil
 }
 
-func (a *app) show(out io.Writer, from source, opts showOptions) error {
+// gather reads what was saved and picks out the runs of the period.
+func (a *app) gather(from source, opts showOptions) (report, error) {
 	history, scans, err := from.load(opts.all)
+	if err != nil {
+		return report{}, err
+	}
+	r := report{runs: history, history: history, scans: scans, days: opts.days, period: "all time"}
+	if opts.days > 0 {
+		r.runs = stats.Since(history, since(a.now(), opts.days))
+		r.period = fmt.Sprintf("last %d days", opts.days)
+	}
+	return r, nil
+}
+
+func (a *app) show(out io.Writer, from source, opts showOptions) error {
+	r, err := a.gather(from, opts)
 	if err != nil {
 		return err
 	}
-	runs, period := history, "all time"
-	if opts.days > 0 {
-		runs = stats.Since(history, a.now().AddDate(0, 0, -opts.days))
-		period = fmt.Sprintf("last %d days", opts.days)
-	}
 	v := a.newView()
-	r := report{runs: runs, history: history, scans: scans, days: opts.days, period: period}
 	switch {
-	case len(runs) == 0:
-		say(out, "%s", noRuns(from.configDir, len(history), period))
+	case len(r.runs) == 0:
+		say(out, "%s", noRuns(from.configDir, len(r.history), r.period))
 		// What was saved before is still worth showing.
-		if len(history)+len(scans) == 0 {
+		if len(r.history)+len(r.scans) == 0 {
 			return nil
 		}
 		v.sections(r, opts.all)
@@ -183,7 +234,7 @@ func clearRuns(out io.Writer, from source, all bool) error {
 }
 
 func (a *app) newView() *view {
-	v := &view{dark: true, width: pipedWidth, now: a.now(), loc: time.Local}
+	v := &view{dark: true, width: pipedWidth, now: a.now(), loc: a.loc}
 	v.home, _ = os.UserHomeDir()
 	if w, dark := a.terminal(); w > 0 {
 		v.width, v.dark = w, dark

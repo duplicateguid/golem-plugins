@@ -20,9 +20,15 @@ func ciEnded(trigger, result string, at, attempt int) Run {
 func TestFlakyWork(t *testing.T) {
 	web := func(result string) Step { return image("Build", "web", result, 1) }
 	lint := func(result string) Step { return Step{Name: "lint", Result: result} }
-	flaky := func(times int) []FlakyWork { return []FlakyWork{{Kind: "image", Name: "web", Times: times}} }
-	other := onCommit("c1", Passed, 20, web(Passed))
-	other.Repo = "h/b"
+	flaky := func(times int) []FlakyWork {
+		return []FlakyWork{{Repo: "h/a", Kind: "image", Name: "web", Times: times}}
+	}
+	elsewhere := func(result string, at int) Run {
+		r := onCommit("c1", result, at, web(result))
+		r.Repo = "h/b"
+		return r
+	}
+	other := elsewhere(Passed, 20)
 	tests := []struct {
 		name string
 		runs []Run
@@ -37,12 +43,20 @@ func TestFlakyWork(t *testing.T) {
 		{"no commit", []Run{onCommit("", Failed, 1, web(Failed)), onCommit("", Passed, 20, web(Passed))}, nil},
 		{"another step", []Run{onCommit("c1", Failed, 1, web(Failed)), onCommit("c1", Passed, 20, image("Push", "web", Passed, 1))}, nil},
 		{"another repository", []Run{onCommit("c1", Failed, 1, web(Failed)), other}, nil},
+		{"the same work of two repositories is kept apart", []Run{
+			onCommit("c1", Failed, 1, web(Failed)), elsewhere(Failed, 10),
+			onCommit("c1", Passed, 20, web(Passed)), elsewhere(Passed, 30),
+		}, []FlakyWork{{Repo: "h/a", Kind: "image", Name: "web", Times: 1}, {Repo: "h/b", Kind: "image", Name: "web", Times: 1}}},
 		{"most first, then by name", []Run{
 			onCommit("c1", Failed, 1, web(Failed), lint(Failed), image("Push", "api", Failed, 1)),
 			onCommit("c1", Passed, 20, web(Passed), lint(Passed), image("Push", "api", Passed, 1)),
 			onCommit("c2", Failed, 40, web(Failed)),
 			onCommit("c2", Passed, 60, web(Passed)),
-		}, []FlakyWork{{Kind: "image", Name: "web", Times: 2}, {Kind: "image", Name: "api", Times: 1}, {Name: "lint", Times: 1}}},
+		}, []FlakyWork{
+			{Repo: "h/a", Kind: "image", Name: "web", Times: 2},
+			{Repo: "h/a", Kind: "image", Name: "api", Times: 1},
+			{Repo: "h/a", Name: "lint", Times: 1},
+		}},
 		{"CI runs have no flaky work", []Run{ciEnded(TriggerMain, Failed, 1, 1), ciEnded(TriggerMain, Passed, 20, 1)}, nil},
 	}
 	for _, tt := range tests {

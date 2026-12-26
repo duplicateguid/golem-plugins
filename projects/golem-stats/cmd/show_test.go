@@ -49,6 +49,7 @@ func newFixture(t *testing.T) *fixture {
 			return ""
 		},
 		now:      func() time.Time { return testNow },
+		loc:      time.UTC,
 		terminal: func() (int, bool) { return 0, true },
 	}
 	return fx

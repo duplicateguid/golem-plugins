@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"math"
 	"strings"
-	"time"
 
 	"udit.ca/golem-stats/internal/palette"
 	"udit.ca/golem-stats/internal/stats"
@@ -28,11 +27,7 @@ func (v *view) securitySection(scans []stats.Scan, runs []stats.Run, days int, a
 		v.line(v.paint(palette.Muted, noScans))
 		return
 	}
-	var since time.Time
-	if days > 0 {
-		since = v.now.AddDate(0, 0, -days)
-	}
-	s := stats.SummarizeSecurity(scans, runs, since, v.now)
+	s := stats.SummarizeSecurity(scans, runs, since(v.now, days), v.now)
 	name := func(repo, target, kind string) string {
 		if all {
 			target = v.repoName(repo) + " " + target

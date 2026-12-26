@@ -29,9 +29,9 @@ type Reliability struct {
 }
 
 // FlakyWork is a project, image or chart, or a step that has none of those,
-// that proved flaky.
+// of one repository that proved flaky.
 type FlakyWork struct {
-	Kind, Name string
+	Repo, Kind, Name string
 	// Times counts the failures that a pass on the same commit followed.
 	// Failures with no pass between them count once.
 	Times int
@@ -75,10 +75,16 @@ type attempted struct {
 	work               workKey
 }
 
+// repoWork is one piece of work of one repository.
+type repoWork struct {
+	repo string
+	work workKey
+}
+
 // flakes follows what failed and has not passed since, and counts what did.
 type flakes struct {
 	failing map[attempted]bool
-	times   map[workKey]int
+	times   map[repoWork]int
 }
 
 func (f flakes) add(key attempted, result string) {
@@ -88,7 +94,7 @@ func (f flakes) add(key attempted, result string) {
 	case Passed:
 		if f.failing[key] {
 			delete(f.failing, key)
-			f.times[key.work]++
+			f.times[repoWork{key.repo, key.work}]++
 		}
 	}
 }
@@ -110,7 +116,7 @@ func (f flakes) addRun(r Run) {
 // flakyWork looks at local runs only: a CI run is saved again when it is rerun,
 // so its failure is gone, and its attempt tells instead.
 func flakyWork(runs []Run) []FlakyWork {
-	f := flakes{failing: map[attempted]bool{}, times: map[workKey]int{}}
+	f := flakes{failing: map[attempted]bool{}, times: map[repoWork]int{}}
 	for _, r := range runs {
 		if r.Source != SourceCI && r.Commit != "" {
 			f.addRun(r)
@@ -118,10 +124,11 @@ func flakyWork(runs []Run) []FlakyWork {
 	}
 	out := slices.Grow([]FlakyWork(nil), len(f.times))
 	for key, n := range f.times {
-		out = append(out, FlakyWork{Kind: key.kind, Name: key.name, Times: n})
+		out = append(out, FlakyWork{Repo: key.repo, Kind: key.work.kind, Name: key.work.name, Times: n})
 	}
 	slices.SortFunc(out, func(a, b FlakyWork) int {
-		return cmp.Or(cmp.Compare(b.Times, a.Times), cmp.Compare(a.Name, b.Name), cmp.Compare(a.Kind, b.Kind))
+		return cmp.Or(cmp.Compare(b.Times, a.Times), cmp.Compare(a.Name, b.Name), cmp.Compare(a.Kind, b.Kind),
+			cmp.Compare(a.Repo, b.Repo))
 	})
 	return out
 }
