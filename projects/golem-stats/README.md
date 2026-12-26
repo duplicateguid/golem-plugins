@@ -84,7 +84,7 @@ SBOM packages
   web image                             300, first 420
 Last scan         2d ago, database 1d old at that scan, 3 scans in the period
 Scan coverage     1 of 2 images built have a scan (50%), missing api
-With symbols      1 of 1 targets (100%)
+With symbols      1 of 1 target (100%)
 
 Reliability and time
 Flaky             failed, then passed on the same commit: 4 times
@@ -181,7 +181,11 @@ one. Each has a symbol of its own, in the colour of its tier or muted before it
 is earned, and a `✓` marks an earned one. `gol stats achievements` shows the badge
 itself [where the terminal can](#gol-stats-achievements). Those about single
 findings are left out when no scan keeps findings, and Polyglot is only there with
-`--all`.
+`--all`. Night owl is a run that started from midnight to before 4am and Early
+bird one from 4am to before 6am, by the clock of the machine. Clean sweep is
+earned when nothing critical or high is open, counted as the section above does:
+from the latest scan of every target. That makes 23 achievements: the 22 of one repository, 3 of them about
+single findings, and Polyglot.
 
 ### `gol stats security`
 
@@ -231,6 +235,10 @@ WezTerm, iTerm2 and Konsole.
   or `dumb`, on Windows, and when the terminal does not reply within two seconds.
   A terminal that replies later than that, for example over a slow connection, can
   leave its reply in the input of the shell. Use `--images never` there.
+- While `auto` waits for that reply, the keys Ctrl+C, Ctrl+\ and Ctrl+Z work once
+  the reply is there or the two seconds are over. Ctrl+Z stops the command also
+  where nothing can bring it back, such as a shell without job control. Send it
+  `SIGCONT` there, or use `--images never`.
 - `always` sends images without asking, also into a file or a pipe. What cannot
   draw them shows a gap, or text that makes no sense.
 
@@ -238,8 +246,9 @@ WezTerm, iTerm2 and Konsole.
 terminal.
 
 With `--icons` the directory is created when it is missing, and files of the same
-name are overwritten. Every achievement is written, whatever was saved, also those
-that are only listed with `--all` or with scans that keep findings:
+name are overwritten. All 23 achievements are written, whatever was saved, also
+those that are only listed with `--all` or with scans that keep findings. These
+are the file names, and nothing else is written:
 
 | File | The badge of |
 | --- | --- |
@@ -299,12 +308,16 @@ stats:
 
 | `card` | What `stats.svg` draws |
 | --- | --- |
-| `summary` (default) | The builds of the last 30 days, the latest 40 runs, the three jobs that are slowest and that fail most, and every achievement as its badge with its name and the tier or progress. With scans, a security row too: the open findings by severity (negligible and unknown together as `other`), how many have a fix and the age of the last scan. |
+| `summary` (default) | The builds of the last 30 days, the latest 40 runs, the three jobs that are slowest and that fail most, and every achievement that CI runs can earn as its badge with its name and the tier or progress. With scans, a security row too: the open findings by severity (negligible and unknown together as `other`), how many have a fix and the age of the last scan. |
 | `full` | The same, with five jobs in each list and the sections of `gol stats`: every security stat (with scans), the reliability and time stats, and each achievement with what it is for and how far it has come. With `detail: summary`, the security stats that need the list of findings are left out. |
 
-Without scans the card has no security row, section or achievements. The
-achievements rate every saved run, and the other numbers the last 30 days. CI
-runs name no images, so the scan coverage is shown as not available. Times of day
+Without scans the card has no security row and no security section, and only the
+achievements of the runs. The achievements rate every saved run, and the other
+numbers the last 30 days. A CI run is saved as one command and names neither its
+`gol` nor the images it built. So the card leaves out the three achievements
+that need those (Full house, Up to date and Fully covered), which makes 19 with
+scans that keep findings, and it shows the scan coverage as not available. `gol
+stats` on a machine has all of them. Times of day
 are those of the machine that draws the card, which is UTC on GitHub's runners.
 
 `gol` checks `.golem.yaml` strictly, so a file with a `stats` key needs `gol`
@@ -555,7 +568,7 @@ From the repository root:
 task -t projects/golem-stats/Taskfile.yml build   # plain go build, into bin/
 task -t projects/golem-stats/Taskfile.yml cover   # tests, failing below 85%
 task -t projects/golem-stats/Taskfile.yml lint
-task -t projects/golem-stats/Taskfile.yml badges  # draws every badge into artifacts/badges.svg
+task -t projects/golem-stats/Taskfile.yml badges  # draws all 23 badges in every state into artifacts/badges.svg
 ```
 
 `build` is also the plugin's install and update hook. Tests are hermetic: each

@@ -218,6 +218,9 @@ func badgeSheet(all []Achievement) string {
 	for side, page := range []struct{ bg, text string }{{palette.Surface.Light, palette.Text.Light}, {palette.Surface.Dark, palette.Text.Dark}} {
 		x0 := side * half
 		c.p(`<rect x="%d" width="%d" height="%d" fill="%s"/>`, x0, half, height, page.bg)
+		// The count says why the sheet has more than a card or gol stats: it
+		// holds every achievement there is.
+		c.p(`<text x="%d" y="36" font-size="11" fill="%s">all %d achievements</text>`, x0+16, page.text, len(all))
 		for i, title := range []string{"not earned", "first / earned", "second", "third"} {
 			c.p(`<text x="%d" y="36" font-size="11" fill="%s">%s</text>`, x0+nameW+i*col, page.text, title)
 		}
