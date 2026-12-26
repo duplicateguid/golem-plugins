@@ -3,8 +3,8 @@
 # package for the platform it runs on. Per platform:
 #   golem-plugin-<name>-<os>-<arch>.tar.gz, what `gol plugin install <name>`
 #   downloads, laid out as `gol build plugin <name>` lays it out, with
-#   plugin.yaml (`prebuilt: true`) at the root and the executable it names under
-#   bin/.
+#   plugin.yaml (`prebuilt: true`) at the root, the executable it names under
+#   bin/, and the plugin's ATTRIBUTIONS.md if it has one.
 # Plus golem-plugins.yaml, the release descriptor holding this plugin's entry.
 # The semver plugin also gets what `golem-semver update` downloads:
 # golem-semver_<version>_<os>_<arch>.tar.gz (.zip on windows) and checksums.txt,
@@ -26,6 +26,8 @@ set -euo pipefail
 readonly manifest=plugin.yaml
 readonly checksums=checksums.txt
 readonly descriptor=golem-plugins.yaml
+# The licences of what a plugin copied from others, which must ship with it.
+readonly attributions=ATTRIBUTIONS.md
 # The plugin that also ships a standalone binary with its own updater.
 readonly standalone_plugin=semver
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -136,6 +138,7 @@ package_standalone() {
 # package_platform <os> <arch> writes the archives for one platform.
 package_platform() {
 	local goos="$1" goarch="$2" exe="" dir asset
+	local entries=(README.md Taskfile.yml bin "$manifest")
 	[[ "$goos" != windows ]] || exe=.exe
 	dir="$stage/$goos-$goarch"
 	asset="golem-plugin-$plugin-$goos-$goarch.tar.gz"
@@ -144,6 +147,10 @@ package_platform() {
 	CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go -C "$project" build -trimpath -buildvcs=false \
 		-ldflags "$ldflags" -o "$dir/bin/$name$exe" .
 	cp "$project/README.md" "$project/Taskfile.yml" "$dir/"
+	if [[ -f "$project/$attributions" ]]; then
+		cp "$project/$attributions" "$dir/"
+		entries+=("$attributions")
+	fi
 	# The package ships its command, so installing it must not run the build
 	# hooks. The project's own manifest stays unmarked for source installs.
 	sed "s|^command: \./bin/$name\$|&$exe|" "$project/$manifest" >"$dir/$manifest"
@@ -151,7 +158,7 @@ package_platform() {
 	grep -qxF "command: ./bin/$name$exe" "$dir/$manifest" ||
 		die "$manifest does not name ./bin/$name$exe as its command"
 
-	archive_tar "$dir" "$asset" README.md Taskfile.yml bin "$manifest"
+	archive_tar "$dir" "$asset" "${entries[@]}"
 	publish "$asset"
 	if [[ "$plugin" == "$standalone_plugin" ]]; then
 		package_standalone "$goos" "$goarch" "$dir/bin/$name$exe"
