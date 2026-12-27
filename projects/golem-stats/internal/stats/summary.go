@@ -113,6 +113,11 @@ func mainCommand(runs []Run) string {
 	for _, r := range runs {
 		count[r.Command]++
 	}
+	return mostOften(count)
+}
+
+// mostOften is the command with the highest count.
+func mostOften(count map[string]int) string {
 	best := ""
 	for command, n := range count {
 		// The shorter name wins a tie, so "build" comes before "build go".

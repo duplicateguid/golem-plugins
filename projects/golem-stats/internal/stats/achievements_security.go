@@ -36,12 +36,16 @@ var exterminatorGoals = []float64{100, 500, 1000}
 
 // CollectAchievements rates the run and the security achievements, in that
 // order, which never changes. runs and scans are the whole history, oldest
-// first, of one repository, or of every repository when all is set.
+// first, of one repository, or of every repository when all is set. The earned
+// ones are dated, as EarnedAt describes.
 func CollectAchievements(runs []Run, scans []Scan, loc *time.Location, all bool) []Achievement {
+	var rated []Achievement
 	if all {
-		return append(AllAchievements(runs, loc), AllSecurityAchievements(scans, runs, loc)...)
+		rated = append(AllAchievements(runs, loc), AllSecurityAchievements(scans, runs, loc)...)
+	} else {
+		rated = append(Achievements(runs, loc), SecurityAchievements(scans, runs, loc)...)
 	}
-	return append(Achievements(runs, loc), SecurityAchievements(scans, runs, loc)...)
+	return dateAchievements(rated, runs, scans, loc, all)
 }
 
 // Catalogue returns every achievement there is, with nothing reached, in the
@@ -89,7 +93,7 @@ func securityAchievements(scans []Scan, runs []Run, loc *time.Location, withFind
 		out = append(out,
 			patchTuesdayAchievement(fixes),
 			zeroDayZeroAchievement(ordered, lifecycles),
-			exterminatorAchievement(fixes),
+			exterminatorAchievement(len(fixes)),
 		)
 	}
 	return append(out,
@@ -175,7 +179,7 @@ func zeroDayZeroAchievement(scans []Scan, lifecycles []Lifecycle) Achievement {
 	overdue := overdueScans(lifecycles)
 	best, row := 0, 0
 	for _, s := range scans {
-		if slices.ContainsFunc(s.Targets, func(t Target) bool { return !t.FindingsKnown() }) {
+		if !findingsKnown(s) {
 			continue
 		}
 		row++
@@ -184,9 +188,19 @@ func zeroDayZeroAchievement(scans []Scan, lifecycles []Lifecycle) Achievement {
 		}
 		best = max(best, row)
 	}
+	return zeroDayZeroRow(best)
+}
+
+// zeroDayZeroRow rates the most scans in a row without an overdue fix.
+func zeroDayZeroRow(best int) Achievement {
 	a := securityAchievement(IDZeroDayZero, "Zero-day zero", "no fix waits over 7 days, 5 scans")
 	a.Now = fmt.Sprintf(bestFormat, best)
 	return a.counted(best, zeroDayGoal)
+}
+
+// findingsKnown reports whether the scan tells the findings of all its targets.
+func findingsKnown(s Scan) bool {
+	return !slices.ContainsFunc(s.Targets, func(t Target) bool { return !t.FindingsKnown() })
 }
 
 type span struct{ from, to time.Time }
@@ -217,10 +231,11 @@ func overdueScans(lifecycles []Lifecycle) overdue {
 	return out
 }
 
-func exterminatorAchievement(fixes []Fix) Achievement {
+// exterminatorAchievement is about how many findings were fixed.
+func exterminatorAchievement(fixed int) Achievement {
 	a := securityAchievement(IDExterminator, "Exterminator", "100 findings fixed")
-	a.Now = fmt.Sprint(len(fixes))
-	return a.tiered(float64(len(fixes)), exterminatorGoals...)
+	a.Now = fmt.Sprint(fixed)
+	return a.tiered(float64(fixed), exterminatorGoals...)
 }
 
 // dietAchievement is about the target that lost the largest part of its

@@ -85,6 +85,10 @@ type Achievement struct {
 	Progress float64
 	// Now tells how far the achievement has come.
 	Now string
+	// EarnedAt is the time, in UTC, of the record from which the achievement has
+	// been held at its Tier or a higher one, or zero when it is not earned or
+	// that time is not known. Only CollectAchievements sets it.
+	EarnedAt time.Time
 }
 
 // Earned reports whether the goal, or the first tier, was reached.
@@ -129,8 +133,8 @@ func Achievements(runs []Run, loc *time.Location) []Achievement {
 		firstTryAchievement(runs),
 		underAMinuteAchievement(runs),
 		flakeHunterAchievement(runs),
-		hourAchievement(runAchievement(IDNightOwl, "Night owl", "a run between midnight and 4am"), runs, loc, 0, owlEnd),
-		hourAchievement(runAchievement(IDEarlyBird, "Early bird", "a run between 4am and 6am"), runs, loc, owlEnd, birdEnd),
+		nightOwlAchievement(runs, loc),
+		earlyBirdAchievement(runs, loc),
 		dailyDriverAchievement(runs, loc),
 		fullHouseAchievement(runs),
 		comebackAchievement(runs),
@@ -313,6 +317,14 @@ func huntedRow(runs []Run) int {
 		}
 	}
 	return best
+}
+
+func nightOwlAchievement(runs []Run, loc *time.Location) Achievement {
+	return hourAchievement(runAchievement(IDNightOwl, "Night owl", "a run between midnight and 4am"), runs, loc, 0, owlEnd)
+}
+
+func earlyBirdAchievement(runs []Run, loc *time.Location) Achievement {
+	return hourAchievement(runAchievement(IDEarlyBird, "Early bird", "a run between 4am and 6am"), runs, loc, owlEnd, birdEnd)
 }
 
 // hourAchievement is earned by a run that started from the hour from up to, but
