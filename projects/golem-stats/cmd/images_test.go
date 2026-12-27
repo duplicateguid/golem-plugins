@@ -335,15 +335,15 @@ func TestImageSequences(t *testing.T) {
 func TestAchievementImage(t *testing.T) {
 	a := stats.Achievement{
 		ID: stats.IDTenInARow, Name: "Ten", Now: "12 in a row", Progress: 0.5,
-		Tiers: []string{stats.TierBronze, stats.TierSilver}, Tier: stats.TierBronze,
+		Tiers: []string{stats.TierBronze, stats.TierSilver}, Tier: stats.TierBronze, EarnedAt: testNow,
 	}
-	v := &view{width: pipedWidth, dark: true, badges: newBadgeImages(false, 0, 0)}
+	v := &view{width: pipedWidth, dark: true, badges: newBadgeImages(false, 0, 0), now: testNow, loc: time.UTC}
 	v.achievement(a)
 	lines := strings.Split(ansi.Strip(v.String()), "\n")
 	if len(lines) != badgeRows+1 {
 		t.Fatalf("lines = %q", lines)
 	}
-	for i, want := range []string{"✓      Ten ", "       next: silver"} {
+	for i, want := range []string{"✓      Ten ", "       next: silver, earned 1 Mar"} {
 		if !strings.HasPrefix(lines[i], want) {
 			t.Errorf("line %d = %q, want %q first", i, lines[i], want)
 		}
@@ -356,7 +356,7 @@ func TestAchievementImage(t *testing.T) {
 		t.Errorf("the cursor does not go up to the badge and back: %q ... %q", s[:20], s[len(s)-6:])
 	}
 
-	v = &view{width: pipedWidth, badges: &badgeImages{}}
+	v = &view{width: pipedWidth, badges: &badgeImages{}, now: testNow, loc: time.UTC}
 	v.achievement(a)
 	if len(v.images) != 0 || !strings.Contains(v.String(), a.Symbol()) {
 		t.Errorf("no symbol for a badge that cannot be drawn: %q", v.String())

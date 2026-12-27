@@ -226,16 +226,18 @@ type jsonSize struct {
 }
 
 type jsonAchievement struct {
-	ID       string   `json:"id"`
-	Name     string   `json:"name"`
-	About    string   `json:"about"`
-	Group    string   `json:"group"`
-	Earned   bool     `json:"earned"`
-	Tier     string   `json:"tier,omitempty"`
-	Tiers    []string `json:"tiers,omitempty"`
-	Progress float64  `json:"progress"`
-	Now      string   `json:"now"`
-	Icon     string   `json:"icon,omitempty"`
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	About  string `json:"about"`
+	Group  string `json:"group"`
+	Earned bool   `json:"earned"`
+	// EarnedAt is left out for one that is not earned or cannot be dated.
+	EarnedAt *time.Time `json:"earned_at,omitempty"`
+	Tier     string     `json:"tier,omitempty"`
+	Tiers    []string   `json:"tiers,omitempty"`
+	Progress float64    `json:"progress"`
+	Now      string     `json:"now"`
+	Icon     string     `json:"icon,omitempty"`
 }
 
 // jsonSource is what the JSON is made from.
@@ -477,7 +479,7 @@ func (j *jsonSecurity) addFindings(sum stats.SecuritySummary) {
 func (s jsonSource) achievement(a stats.Achievement) jsonAchievement {
 	out := jsonAchievement{
 		ID: a.ID, Name: a.Name, About: a.About, Group: a.Group, Earned: a.Earned(),
-		Tier: a.Tier, Tiers: a.Tiers, Progress: a.Progress, Now: a.Now,
+		EarnedAt: timeOf(a.EarnedAt), Tier: a.Tier, Tiers: a.Tiers, Progress: a.Progress, Now: a.Now,
 	}
 	if s.icons {
 		out.Icon = strings.TrimSpace(stats.Badge(a))

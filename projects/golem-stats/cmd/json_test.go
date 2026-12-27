@@ -411,6 +411,41 @@ func TestJSONListLengths(t *testing.T) {
 	assertValues(t, doc, map[string]string{"runs.latest.0.at": first})
 }
 
+// An achievement says when it was earned, in UTC, whatever period the report
+// covers, and says nothing before it is earned.
+func TestJSONEarnedAt(t *testing.T) {
+	fx := newFixture(t)
+	// Ten passes, the first of them at 2am where the machine is.
+	fx.app.loc = time.FixedZone("", 2*3600)
+	start := testNow.Add(-40*day - 12*time.Hour)
+	for i := range 12 {
+		appendLine(t, filepath.Join(fx.configDir, stats.DirName), fx.repo, stats.Run{
+			Schema: stats.Schema, Repo: fx.repo, At: start.Add(time.Duration(i) * time.Minute).In(fx.app.loc),
+			Command: "build", Result: stats.Passed, Seconds: 5,
+		})
+	}
+	want := map[string]string{
+		stats.IDTenInARow: start.Add(9 * time.Minute).Format(time.RFC3339),
+		stats.IDNightOwl:  start.Format(time.RFC3339),
+	}
+	for _, args := range [][]string{nil, {flagDays, "1"}, {flagDays, "0"}, {flagAll}} {
+		all, _ := at(t, fx.json(t, args...), "achievements").([]any)
+		for _, a := range all {
+			achievement := a.(map[string]any)
+			id := achievement["id"].(string)
+			got, has := achievement["earned_at"]
+			if has != achievement["earned"].(bool) {
+				t.Errorf("%v: %s has earned_at %v", args, id, has)
+			}
+			if w, ok := want[id]; ok && got != w {
+				t.Errorf("%v: %s earned at %v, want %v", args, id, got, w)
+			}
+		}
+	}
+	assertOutput(t, fx.mustRun(t, cmdAchievements), []string{"next: silver, earned 20 Jan", "earned 20 Jan"}, nil)
+	assertOutput(t, fx.mustRun(t, cmdShow, flagDays, "0"), []string{"next: silver, earned 20 Jan"}, nil)
+}
+
 // Scans that keep no findings cannot tell about single ones.
 func TestJSONAtDetailSummary(t *testing.T) {
 	fx := newFixture(t)

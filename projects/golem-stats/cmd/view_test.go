@@ -290,14 +290,21 @@ func TestScansThatCannotBeRead(t *testing.T) {
 	}
 }
 
+// achievementLine is an achievement and what its line shows.
+type achievementLine struct {
+	name      string
+	width     int
+	a         stats.Achievement
+	want, not []string
+}
+
 func TestAchievementLines(t *testing.T) {
 	tiers := []string{stats.TierBronze, stats.TierSilver, stats.TierGold}
-	tests := []struct {
-		name      string
-		width     int
-		a         stats.Achievement
-		want, not []string
-	}{
+	var (
+		thisYear = time.Date(2026, 2, 12, 20, 0, 0, 0, time.UTC)
+		lastYear = time.Date(2025, 12, 12, 0, 0, 0, 0, time.UTC)
+	)
+	tests := []achievementLine{
 		{
 			"first tier", pipedWidth, stats.Achievement{ID: stats.IDTenInARow, Name: "Keeper", About: "500 runs", Tiers: tiers, Progress: 0.5, Now: "250"},
 			[]string{"  ≡ Keeper", "500 runs", "━━━━━━━───────", "250"}, []string{"bronze"},
@@ -314,10 +321,26 @@ func TestAchievementLines(t *testing.T) {
 			"no tiers, narrow", 80, stats.Achievement{ID: stats.IDQuickFix, Name: "Quick fix", About: "fast", Progress: 0.5, Now: "fastest 4m"},
 			[]string{"  ↯ Quick fix", "fast", "fastest 4m"}, []string{"━"},
 		},
+		{
+			"earned, without tiers", 80,
+			stats.Achievement{ID: stats.IDQuickFix, Name: "Quick fix", About: "fast", Progress: 1, EarnedAt: thisYear},
+			[]string{"✓ ↯ Quick fix", "earned 13 Feb"}, []string{"fast"},
+		},
+		{
+			"earned a tier in another year", 80,
+			stats.Achievement{ID: stats.IDTenInARow, Name: "Keeper", Tiers: tiers, Tier: stats.TierBronze, EarnedAt: lastYear},
+			[]string{"bronze next: silver, earned Dec 2025"}, nil,
+		},
+		{
+			"earned the last tier", 80,
+			stats.Achievement{ID: stats.IDTenInARow, Name: "Keeper", Tiers: tiers, Tier: stats.TierGold, Progress: 1, EarnedAt: thisYear},
+			[]string{"gold   every tier earned 13 Feb"}, nil,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			v := &view{width: tt.width}
+			// The date is the one of where the machine is.
+			v := &view{width: tt.width, now: testNow, loc: time.FixedZone("", 5*3600)}
 			v.achievement(tt.a)
 			assertOutput(t, ansi.Strip(v.String()), tt.want, tt.not)
 		})

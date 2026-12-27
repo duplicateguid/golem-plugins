@@ -341,6 +341,7 @@
       "about": "ten passing runs without a failure",
       "group": "runs",
       "earned": true,
+      "earned_at": "2026-02-27T03:00:00Z",
       "tier": "bronze",
       "tiers": [
         "bronze",
@@ -426,6 +427,7 @@
       "about": "a run between midnight and 4am",
       "group": "runs",
       "earned": true,
+      "earned_at": "2026-02-27T03:00:00Z",
       "progress": 1,
       "now": "",
       "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Night owl, earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"#FFC94D\" stroke=\"#B07A08\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#453000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 5h4\"/><path d=\"M20 3v4\"/><path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/></g></svg>"
@@ -456,6 +458,7 @@
       "about": "build, test, deploy on one commit",
       "group": "runs",
       "earned": true,
+      "earned_at": "2026-02-21T12:00:00Z",
       "progress": 1,
       "now": "best 3 of 3",
       "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Full house, earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"#FFC94D\" stroke=\"#B07A08\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#453000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></g></svg>"
@@ -476,6 +479,7 @@
       "about": "upgrade gol and run with it",
       "group": "runs",
       "earned": true,
+      "earned_at": "2026-02-19T12:00:00Z",
       "progress": 1,
       "now": "on 1.17.0",
       "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Up to date, earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"#FFC94D\" stroke=\"#B07A08\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#453000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16 12-4-4-4 4\"/><path d=\"M12 16V8\"/></g></svg>"
@@ -541,6 +545,7 @@
       "about": "cut a target's packages by a quarter",
       "group": "security",
       "earned": true,
+      "earned_at": "2026-02-27T12:00:00Z",
       "progress": 1,
       "now": "29%",
       "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Diet, earned\"><path d=\"M32 3L57 17.5L57 46.5L32 61L7 46.5L7 17.5Z\" fill=\"#FFC94D\" stroke=\"#B07A08\" stroke-width=\"3\" stroke-linejoin=\"round\"/><g transform=\"translate(17 17) scale(1.25)\" fill=\"none\" stroke=\"#453000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 22V12\"/><path d=\"M16 17h6\"/><path d=\"M21 13V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.675-.955\"/><path d=\"M3.29 7 12 12l8.71-5\"/><path d=\"m7.5 4.27 8.997 5.148\"/></g></svg>"

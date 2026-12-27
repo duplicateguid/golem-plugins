@@ -267,7 +267,7 @@ func (v *view) achievementImage(a stats.Achievement) bool {
 	room := strings.Repeat(" ", badgeColumns+1)
 	v.line(v.paint(palette.Success, padRight(achievementMark(a), badgeIndent)) + room +
 		v.achievementTitle(a) + v.achievementProgress(a))
-	v.line(strings.Repeat(" ", badgeIndent) + room + v.paint(palette.Muted, nextTier(a)))
+	v.line(strings.Repeat(" ", badgeIndent) + room + v.paint(palette.Muted, v.nextTier(a)))
 	v.images = append(v.images, placedImage{v.Len(), fmt.Sprintf("%s7%s[%dA%s[%dC%s%s8",
 		escape, escape, badgeRows, escape, badgeIndent, v.badges.encode(png), escape)})
 	return true
