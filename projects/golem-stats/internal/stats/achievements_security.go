@@ -39,13 +39,15 @@ var exterminatorGoals = []float64{100, 500, 1000}
 // first, of one repository, or of every repository when all is set. The earned
 // ones are dated, as EarnedAt describes.
 func CollectAchievements(runs []Run, scans []Scan, loc *time.Location, all bool) []Achievement {
-	var rated []Achievement
+	return dateAchievements(rateAchievements(runs, scans, loc, all), runs, scans, loc, all)
+}
+
+// rateAchievements is CollectAchievements without the dates.
+func rateAchievements(runs []Run, scans []Scan, loc *time.Location, all bool) []Achievement {
 	if all {
-		rated = append(AllAchievements(runs, loc), AllSecurityAchievements(scans, runs, loc)...)
-	} else {
-		rated = append(Achievements(runs, loc), SecurityAchievements(scans, runs, loc)...)
+		return append(AllAchievements(runs, loc), AllSecurityAchievements(scans, runs, loc)...)
 	}
-	return dateAchievements(rated, runs, scans, loc, all)
+	return append(Achievements(runs, loc), SecurityAchievements(scans, runs, loc)...)
 }
 
 // Catalogue returns every achievement there is, with nothing reached, in the

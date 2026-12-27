@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -321,5 +322,30 @@ func TestSaveCIDrawsTheSavedScans(t *testing.T) {
 	card, err := os.ReadFile(filepath.Join(dir, CICardFile))
 	if err != nil || !strings.Contains(cardText(t, string(card)), "Worst packages openssl") {
 		t.Errorf("card = %s, %v", card, err)
+	}
+}
+
+// The card shows no earned dates, so none are worked out for it, which takes a
+// while on a long history.
+func TestCardAchievementsAreNotDated(t *testing.T) {
+	tests := []struct {
+		name  string
+		scans []Scan
+	}{
+		{name: "of runs"},
+		{name: "of runs and scans", scans: []Scan{scanIn(repoA, 1, imageTarget("web", true))}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			all := cardAchievements(passing(repoA, 0, 12), tt.scans, time.UTC)
+			if !slices.ContainsFunc(all, Achievement.Earned) {
+				t.Fatal("nothing is earned, so nothing could have been dated")
+			}
+			for _, a := range all {
+				if !a.EarnedAt.IsZero() {
+					t.Errorf("%s was dated %v", a.ID, a.EarnedAt)
+				}
+			}
+		})
 	}
 }
