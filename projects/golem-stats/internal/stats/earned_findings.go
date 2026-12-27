@@ -3,13 +3,15 @@ package stats
 import (
 	"slices"
 	"sort"
+	"time"
 )
 
 // The achievements about single findings can be lost: a scan that goes back to a
 // way of scanning a target that it had left opens findings again, and a fix that
 // appears for a finding can make earlier scans overdue. What they are rated from
 // is therefore kept up to date scan by scan, working out again only the findings
-// of which a scan changes what they add.
+// of which a scan changes what they add, and of those only the episodes that the
+// scan can change.
 
 // findingState is what the scans so far add up to.
 type findingState struct {
@@ -29,13 +31,18 @@ type findingState struct {
 
 // trackedFinding is one finding of a target.
 type trackedFinding struct {
-	// all are the indexes of its lifecycles, oldest first.
-	all []int
-	// hasFix says that one of them has a version with a fix.
-	hasFix  bool
-	fixed   int
-	fast    bool
-	overdue []span
+	// episodes are oldest first, and none overlaps another.
+	episodes []trackedEpisode
+	// live are the indexes of its lifecycles that are not gone.
+	live []int
+	// hasFix says that one of its lifecycles has a version with a fix, and
+	// goneFix that one which is gone has.
+	hasFix, goneFix bool
+	// fast counts the episodes that earn Patch Tuesday.
+	fast int
+	// held says that an open lifecycle holds episodes together, so that only
+	// the first of them adds anything.
+	held bool
 }
 
 func newFindingState() *findingState {
@@ -122,19 +129,19 @@ func (f *findingState) addKnown(s Scan) {
 		target := targetKey{s.Repo, t.Kind, t.Name}
 		f.knownOf[target] = append(f.knownOf[target], i)
 		for _, finding := range f.ofTarget[target] {
-			n += covering(finding.overdue, s)
+			n += finding.overdueAt(s.At)
 		}
 	}
 	f.overdue = append(f.overdue, n)
 }
 
-// covering counts the spans that the scan is in.
-func covering(spans []span, s Scan) int {
+// overdueAt counts the overdue spans of the finding that have at, the time of
+// the latest scan. Only its last episodes reach that far, unless some are held
+// together.
+func (t *trackedFinding) overdueAt(at time.Time) int {
 	n := 0
-	for _, p := range spans {
-		if s.At.After(p.from) && !s.At.After(p.to) {
-			n++
-		}
+	for i := len(t.episodes) - 1; i >= 0 && (t.held || !t.episodes[i].until.Before(at)); i-- {
+		n += oneIf(t.episodes[i].adds.overdue.has(at))
 	}
 	return n
 }
@@ -171,7 +178,7 @@ func (f *findingState) addTarget(s Scan, t Target, changed map[identity]bool) {
 // staysQuiet reports whether a finding that is still there adds what it did: one
 // for which there never was a fix adds nothing for as long as it stays.
 func (f *findingState) staysQuiet(id identity, i int) bool {
-	return !f.findings[id].hasFix && f.lifecycles.all[i].Finding.Fixed == ""
+	return !f.findings[id].hasFix && !f.hasFix(i)
 }
 
 // note keeps that the lifecycle i is one of the finding.
@@ -185,58 +192,57 @@ func (f *findingState) note(id identity, i int) {
 		}
 		f.ofTarget[id.targetKey][id] = finding
 	}
-	if at, found := sort.Find(len(finding.all), func(n int) int { return i - finding.all[n] }); !found {
-		finding.all = slices.Insert(finding.all, at, i)
+	if !slices.Contains(finding.live, i) {
+		finding.live = append(finding.live, i)
 	}
 }
 
 // update works out again what one finding adds.
 func (f *findingState) update(id identity) {
 	finding := f.findings[id]
-	lifecycles := make([]Lifecycle, len(finding.all))
-	for n, i := range finding.all {
-		l := f.lifecycles.all[i]
-		l.Superseded = l.Gone.IsZero() && f.lifecycles.latest[id.targetKey] != l.Symbols
-		lifecycles[n] = l
+	were := finding.live
+	finding.live = nil
+	for _, i := range were {
+		f.grow(id.targetKey, finding, i)
+		if f.lifecycles.all[i].Gone.IsZero() {
+			finding.live = append(finding.live, i)
+		}
 	}
-	finding.hasFix = slices.ContainsFunc(lifecycles, func(l Lifecycle) bool { return l.Finding.Fixed != "" })
-	fixes := Fixes(lifecycles)
-	f.fixed += len(fixes) - finding.fixed
-	finding.fixed = len(fixes)
-	fast := patchTuesdayAchievement(fixes).Earned()
-	switch {
-	case fast && !finding.fast:
-		f.fast++
-	case !fast && finding.fast:
-		f.fast--
-	}
-	finding.fast = fast
-	f.moveOverdue(id.targetKey, finding, overdueScans(lifecycles)[id.targetKey])
+	finding.hasFix = finding.goneFix || slices.ContainsFunc(finding.live, f.hasFix)
+	f.rateAgain(id.targetKey, finding, were)
+	f.holdOpen(id.targetKey, finding)
 }
 
-// moveOverdue counts the spans of a finding at the scans of its target in place
-// of those it had. A span that only grew is counted only where it grew.
-func (f *findingState) moveOverdue(target targetKey, finding *trackedFinding, spans []span) {
-	for i := range max(len(spans), len(finding.overdue)) {
-		var old, now span
-		if i < len(finding.overdue) {
-			old = finding.overdue[i]
+// hasFix reports whether the lifecycle i has a version with a fix.
+func (f *findingState) hasFix(i int) bool { return f.lifecycles.all[i].Finding.Fixed != "" }
+
+// rateAgain rates the episodes of the lifecycles, or all of them when some were
+// held together.
+func (f *findingState) rateAgain(target targetKey, finding *trackedFinding, lifecycles []int) {
+	if finding.held {
+		for k := range finding.episodes {
+			f.rate(target, finding, k)
 		}
-		if i < len(spans) {
-			now = spans[i]
-		}
-		if old.from.Equal(now.from) && !now.to.Before(old.to) {
-			f.count(target, span{old.to, now.to}, 1)
-			continue
-		}
-		f.count(target, old, -1)
-		f.count(target, now, 1)
+		return
 	}
-	finding.overdue = spans
+	for _, i := range lifecycles {
+		f.rate(target, finding, finding.episodeAt(f.lifecycles.all[i].First))
+	}
 }
 
-// count adds n to the scans of the target that are in the span.
-func (f *findingState) count(target targetKey, p span, n int) {
+// recount counts an overdue span at the scans of its target in place of another
+// one. A span that only grew is counted only where it grew.
+func (f *findingState) recount(target targetKey, old, now span) {
+	if old.from.Equal(now.from) && !now.to.Before(old.to) {
+		f.countSpan(target, span{old.to, now.to}, 1)
+		return
+	}
+	f.countSpan(target, old, -1)
+	f.countSpan(target, now, 1)
+}
+
+// countSpan adds n to the scans of the target that are in the span.
+func (f *findingState) countSpan(target targetKey, p span, n int) {
 	of := f.knownOf[target]
 	first := sort.Search(len(of), func(i int) bool { return f.known[of[i]].At.After(p.from) })
 	for _, i := range of[first:] {

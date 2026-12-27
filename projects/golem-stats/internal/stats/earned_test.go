@@ -456,6 +456,60 @@ func TestEarnedAtIsQuick(t *testing.T) {
 	}
 }
 
+// flapping is a daily scan of one target whose findings are all there at every
+// second scan. They have no symbols, except at the first scan when that is
+// switched says, so that what was found then stays unresolved for good.
+func flapping(scans, findings int, switched bool) []Scan {
+	found := make([]Finding, findings)
+	for i := range found {
+		found[i] = Finding{ID: fmt.Sprint(i), Package: "p", Severity: SeverityCritical, Fixed: "2"}
+	}
+	out := make([]Scan, scans)
+	for i := range out {
+		var there []Finding
+		if i%2 == 0 {
+			there = found
+		}
+		out[i] = scanIn(repoA, i*24, imageTarget("web", switched && i == 0, there...))
+	}
+	return out
+}
+
+// Findings that vanish and return do not make dating slow. It takes a few times
+// as long as rating alone, however fast the machine is.
+func TestEarnedAtIsQuickWhenFindingsFlap(t *testing.T) {
+	const factor = 20
+	tests := []struct {
+		name     string
+		switched bool
+	}{
+		{name: "findings that vanish and return"},
+		{name: "after the way of scanning changed", switched: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			scans := flapping(1000, 100, tt.switched)
+			start := time.Now()
+			SecurityAchievements(scans, nil, time.UTC)
+			rating := time.Since(start)
+			start = time.Now()
+			CollectAchievements(nil, scans, time.UTC, false)
+			dated := time.Since(start)
+			t.Logf("rating %v, with dates %v", rating, dated)
+			if dated > factor*rating {
+				t.Errorf("with dates took %v, over %d times the %v of rating", dated, factor, rating)
+			}
+		})
+	}
+}
+
+func BenchmarkCollectAchievementsFlapping(b *testing.B) {
+	scans := flapping(1000, 100, false)
+	for b.Loop() {
+		CollectAchievements(nil, scans, time.UTC, false)
+	}
+}
+
 func BenchmarkCollectAchievements(b *testing.B) {
 	runs, scans := bigHistory()
 	for b.Loop() {

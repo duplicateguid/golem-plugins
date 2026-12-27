@@ -206,14 +206,15 @@ func findingsKnown(s Scan) bool {
 
 type span struct{ from, to time.Time }
 
+// has reports whether at is after the start of the span and not after its end.
+func (p span) has(at time.Time) bool { return at.After(p.from) && !at.After(p.to) }
+
 // overdue has, for each target, when it had a finding with a fix that was by
 // then older than zeroDayOpen.
 type overdue map[targetKey][]span
 
 func (o overdue) has(s Scan, t Target) bool {
-	return slices.ContainsFunc(o[targetKey{s.Repo, t.Kind, t.Name}], func(p span) bool {
-		return s.At.After(p.from) && !s.At.After(p.to)
-	})
+	return slices.ContainsFunc(o[targetKey{s.Repo, t.Kind, t.Name}], func(p span) bool { return p.has(s.At) })
 }
 
 // overdueScans counts the age of a finding from the first scan that had it with
