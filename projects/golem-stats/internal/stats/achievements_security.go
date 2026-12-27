@@ -161,7 +161,8 @@ func patchTuesdayAchievement(fixes []Fix) Achievement {
 	a := securityAchievement(IDPatchTuesday, "Patch Tuesday", "a critical gone within 24 hours")
 	var fastest time.Duration
 	for _, f := range fixes {
-		if f.Finding.Severity == SeverityCritical && (fastest == 0 || f.Took() < fastest) {
+		// A fix that took no time tells nothing, and must not look like none yet.
+		if f.Finding.Severity == SeverityCritical && f.Took() > 0 && (fastest == 0 || f.Took() < fastest) {
 			fastest = f.Took()
 		}
 	}

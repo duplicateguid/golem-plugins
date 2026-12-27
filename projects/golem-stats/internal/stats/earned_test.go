@@ -179,6 +179,28 @@ func TestEarnedAt(t *testing.T) {
 	}
 }
 
+// A finding that comes and goes at one instant took no time to fix, which
+// neither earns Patch Tuesday nor undoes it: the rating after every scan and the
+// date agree that it has been held since the first quick fix.
+func TestPatchTuesdayOfAFindingGoneAfterNoTime(t *testing.T) {
+	with := func(id string) Target {
+		return imageTarget("web", true, Finding{ID: id, Package: "p", Severity: SeverityCritical})
+	}
+	clean := imageTarget("web", true)
+	scans := []Scan{
+		scanIn(repoA, 0, with("A")), scanIn(repoA, 2, clean),
+		scanIn(repoA, 4, with("B")), scanIn(repoA, 4, clean),
+		scanIn(repoA, 6, with("C")), scanIn(repoA, 8, clean),
+	}
+	for n := 2; n <= len(scans); n++ {
+		all := CollectAchievements(nil, scans[:n], time.UTC, false)
+		a := all[slices.IndexFunc(all, func(a Achievement) bool { return a.ID == IDPatchTuesday })]
+		if !a.Earned() || !a.EarnedAt.Equal(hourly(2)) || a.Now != "fastest 2h 00m" {
+			t.Errorf("after %d scans: earned %v at %v, %q", n, a.Earned(), a.EarnedAt, a.Now)
+		}
+	}
+}
+
 func TestEarnedAtIsUTC(t *testing.T) {
 	runs := passing(repoA, 1, 1)
 	runs[0].At = runs[0].At.In(time.FixedZone("", 3600))
