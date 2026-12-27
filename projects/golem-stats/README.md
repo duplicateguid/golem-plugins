@@ -199,8 +199,8 @@ and an achievement that was lost and earned again has the date on which it was
 earned again. Spring cleaning, Under a minute, Diet, Fully covered and, more
 rarely, the three about single findings can be lost. With `--all` it is the
 earliest such date among the repositories that hold the achievement now. It is
-the same on every machine that has the same records, and `--clear` removes it
-with them.
+the same on every machine that has the same records and time zone, because days
+and times of day are those of the machine, and `--clear` removes it with them.
 
 ### `gol stats security`
 
@@ -540,7 +540,7 @@ Each entry is:
 | `name`, `about` | string | What it is called and what it takes. |
 | `group` | string | `runs` or `security`. |
 | `earned` | boolean | The goal, or the first tier, was reached. |
-| `earned_at` | time | The time of the earliest run or scan from which it has been held, at its `tier` or a higher one, through the latest one: [the date `gol stats` shows](#what-the-numbers-mean). With `--all`, the earliest of the repositories that hold it. Left out when it is not earned, or when the record tells no time. |
+| `earned_at` | time | The time of the earliest run or scan from which it has been held, at its `tier` or a higher one, through the latest one: [the date `gol stats` shows](#what-the-numbers-mean). With `--all`, the earliest of the repositories that hold it. The same records and time zone give the same time. Left out when it is not earned, or when the record tells no time. |
 | `tier` | string | The highest tier reached: `bronze`, `silver` or `gold`. Left out before the first. |
 | `tiers` | list | The tiers there are, lowest first. Left out for an achievement without tiers. |
 | `progress` | share | Towards the next tier, counted from zero and not from the last tier, `1` when there is nothing left to reach. |
