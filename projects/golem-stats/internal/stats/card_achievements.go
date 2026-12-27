@@ -29,11 +29,11 @@ const (
 var notInCI = []string{IDFullHouse, IDUpToDate, IDFullyCovered}
 
 // cardAchievements are those of the run history, and those of the scans when
-// there are any, without those that are notInCI.
+// there are any, without those that are notInCI. The card shows no dates.
 func cardAchievements(runs []Run, scans []Scan, loc *time.Location) []Achievement {
 	all := Achievements(runs, loc)
 	if len(scans) > 0 {
-		all = CollectAchievements(runs, scans, loc, false)
+		all = rateAchievements(runs, scans, loc, false)
 	}
 	return slices.DeleteFunc(all, func(a Achievement) bool { return slices.Contains(notInCI, a.ID) })
 }

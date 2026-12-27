@@ -39,13 +39,15 @@ var exterminatorGoals = []float64{100, 500, 1000}
 // first, of one repository, or of every repository when all is set. The earned
 // ones are dated, as EarnedAt describes.
 func CollectAchievements(runs []Run, scans []Scan, loc *time.Location, all bool) []Achievement {
-	var rated []Achievement
+	return dateAchievements(rateAchievements(runs, scans, loc, all), runs, scans, loc, all)
+}
+
+// rateAchievements is CollectAchievements without the dates.
+func rateAchievements(runs []Run, scans []Scan, loc *time.Location, all bool) []Achievement {
 	if all {
-		rated = append(AllAchievements(runs, loc), AllSecurityAchievements(scans, runs, loc)...)
-	} else {
-		rated = append(Achievements(runs, loc), SecurityAchievements(scans, runs, loc)...)
+		return append(AllAchievements(runs, loc), AllSecurityAchievements(scans, runs, loc)...)
 	}
-	return dateAchievements(rated, runs, scans, loc, all)
+	return append(Achievements(runs, loc), SecurityAchievements(scans, runs, loc)...)
 }
 
 // Catalogue returns every achievement there is, with nothing reached, in the
@@ -161,7 +163,8 @@ func patchTuesdayAchievement(fixes []Fix) Achievement {
 	a := securityAchievement(IDPatchTuesday, "Patch Tuesday", "a critical gone within 24 hours")
 	var fastest time.Duration
 	for _, f := range fixes {
-		if f.Finding.Severity == SeverityCritical && (fastest == 0 || f.Took() < fastest) {
+		// A fix that took no time tells nothing, and must not look like none yet.
+		if f.Finding.Severity == SeverityCritical && f.Took() > 0 && (fastest == 0 || f.Took() < fastest) {
 			fastest = f.Took()
 		}
 	}
@@ -205,14 +208,15 @@ func findingsKnown(s Scan) bool {
 
 type span struct{ from, to time.Time }
 
+// has reports whether at is after the start of the span and not after its end.
+func (p span) has(at time.Time) bool { return at.After(p.from) && !at.After(p.to) }
+
 // overdue has, for each target, when it had a finding with a fix that was by
 // then older than zeroDayOpen.
 type overdue map[targetKey][]span
 
 func (o overdue) has(s Scan, t Target) bool {
-	return slices.ContainsFunc(o[targetKey{s.Repo, t.Kind, t.Name}], func(p span) bool {
-		return s.At.After(p.from) && !s.At.After(p.to)
-	})
+	return slices.ContainsFunc(o[targetKey{s.Repo, t.Kind, t.Name}], func(p span) bool { return p.has(s.At) })
 }
 
 // overdueScans counts the age of a finding from the first scan that had it with

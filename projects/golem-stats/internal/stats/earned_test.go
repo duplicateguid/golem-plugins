@@ -55,27 +55,33 @@ func imageScan(hour int, name string) Scan {
 	return scanIn(repoA, hour, Target{Name: name, Kind: KindImage})
 }
 
-func TestEarnedAt(t *testing.T) {
+// earnedCase is a history and when one achievement was earned in it.
+type earnedCase struct {
+	name  string
+	runs  []Run
+	scans []Scan
+	all   bool
+	id    string
+	// hour is when it was earned, or -1 for no date.
+	hour int
+	tier string
+}
+
+// scansAt is a scan of the web image at each of the hours, with the Symbols value
+// and the findings of the same position.
+func scansAt(hours []int, symbols []bool, findings ...[]Finding) []Scan {
+	out := make([]Scan, len(hours))
+	for i, h := range hours {
+		out[i] = scanIn(repoA, h, imageTarget("web", symbols[i], findings[i]...))
+	}
+	return out
+}
+
+func earnedCases() []earnedCase {
 	week := 7 * 24
 	fix := Finding{ID: "F", Package: "p", Severity: SeverityCritical, Fixed: "2"}
 	unfixed := Finding{ID: "F", Package: "p", Severity: SeverityCritical}
-	daily := func(hours []int, symbols []bool, findings ...[]Finding) []Scan {
-		out := make([]Scan, len(hours))
-		for i, h := range hours {
-			out[i] = scanIn(repoA, h, imageTarget("web", symbols[i], findings[i]...))
-		}
-		return out
-	}
-	tests := []struct {
-		name  string
-		runs  []Run
-		scans []Scan
-		all   bool
-		id    string
-		// hour is when it was earned, or -1 for no date.
-		hour int
-		tier string
-	}{
+	return []earnedCase{
 		{name: "no records", id: IDTenInARow, hour: -1},
 		{name: "a record that tells no time", runs: []Run{{Repo: repoA, Command: testVerb, Result: Passed}},
 			id: IDNightOwl, hour: -1},
@@ -123,19 +129,19 @@ func TestEarnedAt(t *testing.T) {
 		{name: "a fix that is found again when the scan goes back",
 			// Fixed with symbols, seen without them, then with them again, and
 			// gone once more.
-			scans: daily([]int{1, 2, 3, 4, 5, 6},
+			scans: scansAt([]int{1, 2, 3, 4, 5, 6},
 				[]bool{false, true, true, false, true, false},
 				[]Finding{fix}, []Finding{fix}, nil, []Finding{fix}, []Finding{fix}, nil),
 			id: IDPatchTuesday, hour: 5},
 		{name: "a fix that makes earlier scans overdue",
 			// Scans a week apart are never overdue until the fix appears.
-			scans: daily([]int{0, 2 * week, 3 * week, 4 * week, 5 * week, 6 * week, 7 * week, 8 * week, 9 * week, 10 * week, 11 * week},
+			scans: scansAt([]int{0, 2 * week, 3 * week, 4 * week, 5 * week, 6 * week, 7 * week, 8 * week, 9 * week, 10 * week, 11 * week},
 				[]bool{true, true, true, true, true, true, true, true, true, true, true},
 				[]Finding{unfixed}, []Finding{unfixed}, []Finding{unfixed}, []Finding{unfixed}, []Finding{unfixed},
 				[]Finding{fix}, nil, nil, nil, nil, nil),
 			id: IDZeroDayZero, hour: 11 * week},
 		{name: "a row in the first week is kept",
-			scans: daily([]int{0, 1, 2, 3, 4, 3 * week},
+			scans: scansAt([]int{0, 1, 2, 3, 4, 3 * week},
 				[]bool{true, true, true, true, true, true},
 				[]Finding{unfixed}, []Finding{unfixed}, []Finding{unfixed}, []Finding{unfixed}, []Finding{unfixed},
 				[]Finding{fix}),
@@ -157,25 +163,56 @@ func TestEarnedAt(t *testing.T) {
 				passing("h/4", 4, 1), passing("h/5", 7, 1), passing("h/6", 8, 1)),
 			id: IDPolyglot, hour: 7},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			slices.SortStableFunc(tt.runs, func(a, b Run) int { return a.At.Compare(b.At) })
-			all := CollectAchievements(tt.runs, tt.scans, time.UTC, tt.all)
-			i := slices.IndexFunc(all, func(a Achievement) bool { return a.ID == tt.id })
-			if i < 0 {
-				if tt.hour >= 0 {
-					t.Fatalf("no %s", tt.id)
-				}
-				return
-			}
-			var want time.Time
-			if tt.hour >= 0 {
-				want = hourly(tt.hour)
-			}
-			if got := all[i]; !got.EarnedAt.Equal(want) || got.Tier != tt.tier {
-				t.Errorf("earned at %v, tier %q, want %v, %q", got.EarnedAt, got.Tier, want, tt.tier)
-			}
-		})
+}
+
+// check compares the date and tier of the achievement with those of the case.
+func (c earnedCase) check(t *testing.T) {
+	t.Helper()
+	slices.SortStableFunc(c.runs, compareRuns)
+	all := CollectAchievements(c.runs, c.scans, time.UTC, c.all)
+	i := slices.IndexFunc(all, func(a Achievement) bool { return a.ID == c.id })
+	if i < 0 {
+		if c.hour >= 0 {
+			t.Fatalf("no %s", c.id)
+		}
+		return
+	}
+	var want time.Time
+	if c.hour >= 0 {
+		want = hourly(c.hour)
+	}
+	if got := all[i]; !got.EarnedAt.Equal(want) || got.Tier != c.tier {
+		t.Errorf("earned at %v, tier %q, want %v, %q", got.EarnedAt, got.Tier, want, c.tier)
+	}
+}
+
+func compareRuns(a, b Run) int { return a.At.Compare(b.At) }
+
+func TestEarnedAt(t *testing.T) {
+	for _, c := range earnedCases() {
+		t.Run(c.name, c.check)
+	}
+}
+
+// A finding that comes and goes at one instant took no time to fix, which
+// neither earns Patch Tuesday nor undoes it: the rating after every scan and the
+// date agree that it has been held since the first quick fix.
+func TestPatchTuesdayOfAFindingGoneAfterNoTime(t *testing.T) {
+	with := func(id string) Target {
+		return imageTarget("web", true, Finding{ID: id, Package: "p", Severity: SeverityCritical})
+	}
+	clean := imageTarget("web", true)
+	scans := []Scan{
+		scanIn(repoA, 0, with("A")), scanIn(repoA, 2, clean),
+		scanIn(repoA, 4, with("B")), scanIn(repoA, 4, clean),
+		scanIn(repoA, 6, with("C")), scanIn(repoA, 8, clean),
+	}
+	for n := 2; n <= len(scans); n++ {
+		all := CollectAchievements(nil, scans[:n], time.UTC, false)
+		a := all[slices.IndexFunc(all, func(a Achievement) bool { return a.ID == IDPatchTuesday })]
+		if !a.Earned() || !a.EarnedAt.Equal(hourly(2)) || a.Now != "fastest 2h 00m" {
+			t.Errorf("after %d scans: earned %v at %v, %q", n, a.Earned(), a.EarnedAt, a.Now)
+		}
 	}
 }
 
@@ -283,23 +320,31 @@ func (g generator) scan(repo string, at time.Time, symbols bool) Scan {
 }
 
 // history has records hours apart, of which the run times drift so that the
-// typical build goes above and below a minute.
-func (g generator) history(records int, gap int, repos ...string) (runs []Run, scans []Scan) {
+// typical build goes above and below a minute. Some are of the same time as the
+// one before, and the first few may tell no time.
+func (g generator) history(records, gap int, repos ...string) (runs []Run, scans []Scan) {
 	at, seconds, symbols := onDay(1), 40.0, true
-	for range records {
-		at = at.Add(time.Duration(1+g.IntN(gap)) * time.Hour)
+	untimed := g.IntN(4)
+	for i := range records {
+		if g.IntN(8) > 0 {
+			at = at.Add(time.Duration(1+g.IntN(gap)) * time.Hour)
+		}
 		if g.IntN(20) == 0 {
 			seconds = []float64{10, 40, 100, 200}[g.IntN(4)]
 		}
 		if g.IntN(15) == 0 {
 			symbols = !symbols
 		}
+		told := at
+		if i < untimed {
+			told = time.Time{}
+		}
 		repo := repos[g.IntN(len(repos))]
 		if g.IntN(3) == 0 {
-			scans = append(scans, g.scan(repo, at, symbols))
+			scans = append(scans, g.scan(repo, told, symbols))
 			continue
 		}
-		runs = append(runs, g.run(repo, at, seconds))
+		runs = append(runs, g.run(repo, told, seconds))
 	}
 	return runs, scans
 }
@@ -321,50 +366,103 @@ func slowDate(h history, a Achievement, rate rater) (since time.Time, again bool
 	return since, again
 }
 
-func allRaters() map[string]rater {
-	rate := raters(time.UTC)
+// earliestDate is the earliest slowDate among the histories that hold the
+// achievement, and whether one of those had lost it before.
+func earliestDate(of []history, a Achievement, rate rater) (since time.Time, again bool) {
+	for _, h := range of {
+		date, lost := slowDate(h, a, rate)
+		since, again = earlier(since, date), again || lost
+	}
+	return since, again
+}
+
+func allRaters(loc *time.Location) map[string]rater {
+	rate := raters(loc)
 	rate[IDSpringCleaning] = ofRuns(springCleaningAchievement)
 	rate[IDUnderAMinute] = ofRuns(underAMinuteAchievement)
 	rate[IDDiet] = ofScans(dietAchievement)
-	rate[IDFullyCovered] = func(r []Run, s []Scan) Achievement { return fullyCoveredAchievement(s, r, time.UTC) }
+	rate[IDFullyCovered] = func(r []Run, s []Scan) Achievement { return fullyCoveredAchievement(s, r, loc) }
 	rate[IDPatchTuesday] = ofScans(func(s []Scan) Achievement { return patchTuesdayAchievement(Fixes(Lifecycles(s))) })
 	rate[IDZeroDayZero] = ofScans(func(s []Scan) Achievement { return zeroDayZeroAchievement(s, Lifecycles(s)) })
 	rate[IDExterminator] = ofScans(func(s []Scan) Achievement { return exterminatorAchievement(len(Fixes(Lifecycles(s)))) })
 	return rate
 }
 
+// comparison is a generated history of which every date is checked.
+type comparison struct {
+	runs  []Run
+	scans []Scan
+	loc   *time.Location
+	// repos are those the records are of.
+	repos []string
+}
+
+// generated makes the history of a seed: of one repository or of several, and by
+// the clock of one of a few time zones.
+func generated(seed uint64) comparison {
+	g := generator{rand.New(rand.NewPCG(seed, 1))}
+	zones := []*time.Location{time.UTC, time.FixedZone("east", 5*3600+45*60), time.FixedZone("west", -8*3600)}
+	repos := [][]string{{repoA}, {repoA, repoB}, {repoA, repoB, "h/c", "h/d", "h/e"}}[seed/3%3]
+	// Far apart records make findings overdue, close ones fill a week. Rating
+	// every beginning grows with the square of the records, so several
+	// repositories have only somewhat more of them than one.
+	runs, scans := g.history(min(len(repos), 2)*(120+g.IntN(200)), []int{4, 30, 90}[seed%3], repos...)
+	slices.SortStableFunc(runs, compareRuns)
+	slices.SortStableFunc(scans, compareScans)
+	return comparison{runs, scans, zones[seed/9%3], repos}
+}
+
+// all says that each repository is followed by itself.
+func (c comparison) all() bool { return len(c.repos) > 1 }
+
+// histories are those that the achievement is dated from: one of each
+// repository, but for Polyglot, which is about all of them together.
+func (c comparison) histories(id string) []history {
+	if id == IDPolyglot {
+		return []history{newHistory(c.runs, c.scans)}
+	}
+	out := make([]history, len(c.repos))
+	for i, repo := range c.repos {
+		out[i] = newHistory(
+			slices.DeleteFunc(slices.Clone(c.runs), func(r Run) bool { return r.Repo != repo }),
+			slices.DeleteFunc(slices.Clone(c.scans), func(s Scan) bool { return s.Repo != repo }))
+	}
+	return out
+}
+
+// check compares every date with the one from every beginning, and counts what
+// was earned and earned again.
+func (c comparison) check(t *testing.T, seed uint64, earned, again map[string]int) {
+	t.Helper()
+	rate := allRaters(c.loc)
+	for _, a := range CollectAchievements(c.runs, c.scans, c.loc, c.all()) {
+		if !a.Earned() {
+			continue
+		}
+		want, lost := earliestDate(c.histories(a.ID), a, rate[a.ID])
+		if !a.EarnedAt.Equal(want) {
+			t.Errorf("seed %d: %s %s earned at %v, want %v", seed, a.ID, a.Tier, a.EarnedAt, want)
+		}
+		earned[a.ID]++
+		if lost {
+			again[a.ID]++
+		}
+	}
+}
+
 // The dates that are found quickly are those that rating every beginning of the
 // history gives.
 func TestEarnedAtAgainstEveryBeginning(t *testing.T) {
-	const seeds = 60
-	rate := allRaters()
+	const seeds = 81
 	earned, again := map[string]int{}, map[string]int{}
 	for seed := range uint64(seeds) {
-		g := generator{rand.New(rand.NewPCG(seed, 1))}
-		// Far apart records make findings overdue, close ones fill a week.
-		runs, scans := g.history(150+g.IntN(250), []int{4, 30, 90}[seed%3], repoA)
-		h := newHistory(runs, scans)
-		for _, a := range CollectAchievements(runs, scans, time.UTC, false) {
-			if !a.Earned() {
-				continue
-			}
-			want, lost := slowDate(h, a, rate[a.ID])
-			if !a.EarnedAt.Equal(want) {
-				t.Errorf("seed %d: %s %s earned at %v, want %v", seed, a.ID, a.Tier, a.EarnedAt, want)
-			}
-			earned[a.ID]++
-			if lost {
-				again[a.ID]++
-			}
-		}
+		generated(seed).check(t, seed, earned, again)
 	}
-	for _, id := range []string{
-		IDSpringCleaning, IDUnderAMinute, IDDiet, IDFullyCovered, IDPatchTuesday, IDZeroDayZero, IDExterminator,
-		IDCleanSweep, IDCleanStreak, IDWatchful, IDTenInARow, IDFreshEyes,
-	} {
-		t.Logf("%s: earned in %d, earned again in %d", id, earned[id], again[id])
+	for _, a := range Catalogue() {
+		t.Logf("%s: earned in %d, earned again in %d", a.ID, earned[a.ID], again[a.ID])
 	}
-	for _, id := range []string{IDSpringCleaning, IDUnderAMinute, IDDiet, IDFullyCovered} {
+	// Those that can be lost were, and were earned again.
+	for id := range trackers(history{}, time.UTC) {
 		if again[id] == 0 {
 			t.Errorf("%s was never lost and earned again", id)
 		}
@@ -431,6 +529,60 @@ func TestEarnedAtIsQuick(t *testing.T) {
 		if took := time.Since(start); took > bound {
 			t.Errorf("all %v took %v", all, took)
 		}
+	}
+}
+
+// flapping is a daily scan of one target whose findings are all there at every
+// second scan. They have no symbols, except at the first scan when that is
+// switched says, so that what was found then stays unresolved for good.
+func flapping(scans, findings int, switched bool) []Scan {
+	found := make([]Finding, findings)
+	for i := range found {
+		found[i] = Finding{ID: fmt.Sprint(i), Package: "p", Severity: SeverityCritical, Fixed: "2"}
+	}
+	out := make([]Scan, scans)
+	for i := range out {
+		var there []Finding
+		if i%2 == 0 {
+			there = found
+		}
+		out[i] = scanIn(repoA, i*24, imageTarget("web", switched && i == 0, there...))
+	}
+	return out
+}
+
+// Findings that vanish and return do not make dating slow. It takes a few times
+// as long as rating alone, however fast the machine is.
+func TestEarnedAtIsQuickWhenFindingsFlap(t *testing.T) {
+	const factor = 20
+	tests := []struct {
+		name     string
+		switched bool
+	}{
+		{name: "findings that vanish and return"},
+		{name: "after the way of scanning changed", switched: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			scans := flapping(1000, 100, tt.switched)
+			start := time.Now()
+			SecurityAchievements(scans, nil, time.UTC)
+			rating := time.Since(start)
+			start = time.Now()
+			CollectAchievements(nil, scans, time.UTC, false)
+			dated := time.Since(start)
+			t.Logf("rating %v, with dates %v", rating, dated)
+			if dated > factor*rating {
+				t.Errorf("with dates took %v, over %d times the %v of rating", dated, factor, rating)
+			}
+		})
+	}
+}
+
+func BenchmarkCollectAchievementsFlapping(b *testing.B) {
+	scans := flapping(1000, 100, false)
+	for b.Loop() {
+		CollectAchievements(nil, scans, time.UTC, false)
 	}
 }
 
