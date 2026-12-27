@@ -103,7 +103,7 @@ By gol version    typical passing run
 Achievements  3 of 22 earned
   ≡ Ten in a row           ten passing runs without a failure    ━━━━━━━━━━━───  best 8
   ↯ Quick fix              back to passing within 2 minutes      ──────────────  fastest 15h 59m
-✓ ☼ Early bird             a run between 4am and 6am             ━━━━━━━━━━━━━━
+✓ ☼ Early bird             earned 24 Jan                         ━━━━━━━━━━━━━━
 ...
 ```
 
@@ -186,6 +186,21 @@ bird one from 4am to before 6am, by the clock of the machine. Clean sweep is
 earned when nothing critical or high is open, counted as the section above does:
 from the latest scan of every target. That makes 23 achievements: the 22 of one repository, 3 of them about
 single findings, and Polyglot.
+
+An earned achievement also says when it was earned, such as `earned 24 Jan`, by
+the date of the machine, or `earned Dec 2025` once that year is over. It takes
+the place of what the achievement is for, or follows the next tier:
+`next: silver, earned 24 Jan`.
+
+The date is not saved: it is worked out from the runs and scans. It is the time
+of the earliest record from which the achievement has been held, at its tier or
+a higher one, through the latest record. So it is the date of the tier shown,
+and an achievement that was lost and earned again has the date on which it was
+earned again. Spring cleaning, Under a minute, Diet, Fully covered and, more
+rarely, the three about single findings can be lost. With `--all` it is the
+earliest such date among the repositories that hold the achievement now. It is
+the same on every machine that has the same records, and `--clear` removes it
+with them.
 
 ### `gol stats security`
 
@@ -375,7 +390,8 @@ history; a test keeps the two the same.
 - Every section is always there. A list without entries is `[]`, never `null`.
 - Only these can be `null`: `timing.trend.typical`, `timing.trend.passRate`,
   `security.lastScan`, `security.db` and `runs.repositories[].open`.
-- Only these can be left out: `tier`, `tiers` and `icon` of an achievement.
+- Only these can be left out: `earned_at`, `tier`, `tiers` and `icon` of an
+  achievement.
 - A number with nothing behind it is `0`. The count or the `available` beside it
   tells that from a real `0`.
 - The command fails with a message on standard error and a
@@ -524,6 +540,7 @@ Each entry is:
 | `name`, `about` | string | What it is called and what it takes. |
 | `group` | string | `runs` or `security`. |
 | `earned` | boolean | The goal, or the first tier, was reached. |
+| `earned_at` | time | The time of the earliest run or scan from which it has been held, at its `tier` or a higher one, through the latest one: [the date `gol stats` shows](#what-the-numbers-mean). With `--all`, the earliest of the repositories that hold it. Left out when it is not earned, or when the record tells no time. |
 | `tier` | string | The highest tier reached: `bronze`, `silver` or `gold`. Left out before the first. |
 | `tiers` | list | The tiers there are, lowest first. Left out for an achievement without tiers. |
 | `progress` | share | Towards the next tier, counted from zero and not from the last tier, `1` when there is nothing left to reach. |

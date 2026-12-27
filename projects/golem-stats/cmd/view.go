@@ -35,6 +35,11 @@ const (
 	// one that is not without colour.
 	earnedMark   = "✓"
 	unearnedMark = " "
+	// earnedWord precedes the date an achievement was earned, written with
+	// dayLayout, or with monthLayout once that year is over.
+	earnedWord  = "earned "
+	dayLayout   = "2 Jan"
+	monthLayout = "Jan 2006"
 )
 
 // view writes the report of gol stats.
@@ -218,16 +223,37 @@ func achievementMark(a stats.Achievement) string {
 }
 
 // nextTier tells what an achievement is for, or once it has a tier, which one is
-// next.
-func nextTier(a stats.Achievement) string {
-	switch next := slices.Index(a.Tiers, a.Tier) + 1; {
+// next. It also tells when an earned one was earned, which takes the place of
+// what it is for.
+func (v *view) nextTier(a stats.Achievement) string {
+	date := v.earnedDate(a.EarnedAt)
+	next := slices.Index(a.Tiers, a.Tier) + 1
+	switch {
+	case a.Tier == "" && date != "":
+		return earnedWord + date
 	case a.Tier == "":
 		return a.About
-	case next < len(a.Tiers):
-		return "next: " + a.Tiers[next]
-	default:
-		return "every tier earned"
+	case next >= len(a.Tiers):
+		return strings.TrimSpace("every tier " + earnedWord + date)
 	}
+	text := "next: " + a.Tiers[next]
+	if date != "" {
+		text += ", " + earnedWord + date
+	}
+	return text
+}
+
+// earnedDate is the local day of t, or the month and year of one of another
+// year, or nothing for the zero time.
+func (v *view) earnedDate(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	layout := dayLayout
+	if t = t.In(v.loc); t.Year() != v.now.In(v.loc).Year() {
+		layout = monthLayout
+	}
+	return t.Format(layout)
 }
 
 // achievement draws one: the tier it reached, what is next and how far that is.
@@ -237,7 +263,7 @@ func (v *view) achievement(a stats.Achievement) {
 	}
 	symbol, role := achievementSymbol(a)
 	v.line(v.paint(palette.Success, achievementMark(a)+" ") + v.strong(role, symbol+" ") +
-		v.achievementTitle(a) + v.paint(palette.Muted, padRight(nextTier(a), achievementText)) + v.achievementProgress(a))
+		v.achievementTitle(a) + v.paint(palette.Muted, padRight(v.nextTier(a), achievementText)) + v.achievementProgress(a))
 }
 
 // achievementTitle is the name of an achievement and the tier it reached.
