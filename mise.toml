@@ -1,6 +1,8 @@
 # Tools for the documentation site (docs/). mise (https://mise.jdx.dev) provisions
 # them locally and in the Docs workflow: run `mise install` from the repository root.
 [tools]
-# Documentation site (docs/): Hugo builds it, Pagefind indexes it for search.
-hugo = "0.172.4"
-"github:CloudCannon/pagefind" = "1.6.0"
+# Documentation site (docs/): Hugo builds it. Go fetches its theme, and Dart Sass
+# is the version the shared docs workflow installs.
+go = "1.27.5"
+hugo = "0.173.2"
+"github:sass/dart-sass" = "1.83.0"

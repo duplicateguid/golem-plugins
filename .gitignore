@@ -13,6 +13,9 @@ coverage.html
 # Command logs gol writes into the working directory
 logs/
 
+# Hugo rewrites it on each docs build; leaving it out keeps the newest theme.
+docs/go.sum
+
 # golem:generated gitignore-entries 1
 docs/public/
 docs/resources/_gen/
