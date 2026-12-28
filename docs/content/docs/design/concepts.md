@@ -1,5 +1,8 @@
 ---
 title: "Concepts"
+description: "Domain terms used by semver, from version sources to merge drivers"
+icon: "lightbulb"
+weight: 10
 ---
 
 This is the vocabulary and design of `golem-semver`, one of the plugins in

@@ -1,5 +1,8 @@
 ---
 title: "Overview"
+description: "What each plugin does and how the repository is laid out"
+icon: "home"
+weight: 1
 ---
 
 Plugins for [Golem](https://github.com/duplicateguid/golem), each with its own
@@ -14,13 +17,13 @@ version and releases.
 | `tools` (`gol tools`) | Install the external tools Golem works with, at the pinned versions | [golem-tools](https://github.com/duplicateguid/golem-plugins/blob/main/projects/golem-tools/README.md) |
 
 A release holds assets for linux, darwin and windows; `semver`'s also come with
-cosign-signed checksums ([Releases](releases.md)).
+cosign-signed checksums ([Releases](project/releases.md)).
 
 To get started, [install a plugin](install.md). `semver` gives byte-identical
 output for identical input, and fails closed on anything ambiguous.
 
 Domain vocabulary and design decisions of `semver` are in
-[Concepts](concepts.md) and [Architecture](architecture.md).
+[Concepts](design/concepts.md) and [Architecture](design/architecture.md).
 
 ## Layout
 
