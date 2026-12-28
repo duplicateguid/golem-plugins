@@ -1,5 +1,8 @@
 ---
 title: "semver"
+description: "Versioning, conflict and release resolution from version.yaml"
+icon: "tag"
+weight: 20
 ---
 
 A deterministic versioning CLI, packaged as the [Golem](https://github.com/duplicateguid/golem)
@@ -16,7 +19,7 @@ identical input and failing closed on anything ambiguous:
 It hardcodes nothing about any repository: the component graph is data (a
 `components.yaml` manifest), and versioning is driven by `version.yaml` and git
 history. Domain vocabulary is in
-[Concepts](../concepts.md).
+[Concepts](../design/concepts.md).
 
 ## Install
 

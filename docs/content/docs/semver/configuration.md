@@ -1,5 +1,8 @@
 ---
 title: "Configuration and exit codes"
+description: "The golem-semver config file, exit codes and development notes"
+icon: "settings"
+weight: 50
 ---
 
 ## Configuration

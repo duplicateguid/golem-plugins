@@ -1,5 +1,8 @@
 ---
 title: "Version conflicts"
+description: "Resolve version.yaml and Chart.yaml conflicts, in CI or as a git merge driver"
+icon: "merge_type"
+weight: 30
 ---
 
 ## `deconflict`

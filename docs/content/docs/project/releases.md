@@ -1,5 +1,8 @@
 ---
 title: "Releases"
+description: "How each plugin is released, and what a release holds"
+icon: "new_releases"
+weight: 20
 ---
 
 Each plugin is released on its own, as one GitHub release tagged

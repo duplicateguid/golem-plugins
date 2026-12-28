@@ -1,5 +1,8 @@
 ---
 title: "version.yaml"
+description: "The fields of version.yaml and the version tag they produce"
+icon: "description"
+weight: 20
 ---
 
 ```yaml

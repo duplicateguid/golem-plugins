@@ -1,5 +1,8 @@
 ---
 title: "Release resolution"
+description: "The component manifest, flags and JSON output of resolve release"
+icon: "rocket_launch"
+weight: 40
 ---
 
 Maps changed paths onto a component graph and reports what must **build**,
