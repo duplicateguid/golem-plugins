@@ -32,6 +32,5 @@ jobs:
     with:
       deploy: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
       # The versions in mise.toml.
-      hugo-version: 0.172.4
-      pagefind-version: 1.6.0
+      hugo-version: 0.173.2
       fail-on-warnings: true
