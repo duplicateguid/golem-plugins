@@ -1,5 +1,8 @@
 ---
 title: "Architecture"
+description: "The packages of golem-semver and its deliberate design choices"
+icon: "account_tree"
+weight: 20
 ---
 
 ## Architecture

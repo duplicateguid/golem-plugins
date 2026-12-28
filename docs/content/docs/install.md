@@ -1,5 +1,8 @@
 ---
 title: "Install"
+description: "Install a plugin from a local checkout of the repository"
+icon: "download"
+weight: 10
 ---
 
 You need Golem 1.x, `git`, [Task](https://taskfile.dev) and Go. From the

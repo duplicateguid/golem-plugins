@@ -1,5 +1,8 @@
 ---
 title: "Build and develop"
+description: "Build, test and lint the plugins and this documentation site"
+icon: "build"
+weight: 10
 ---
 
 ## Build

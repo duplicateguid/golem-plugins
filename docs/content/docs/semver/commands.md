@@ -1,5 +1,8 @@
 ---
 title: "Commands"
+description: "The command tree, with repo-version, bump and update in detail"
+icon: "terminal"
+weight: 10
 ---
 
 ## Commands
