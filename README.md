@@ -1,5 +1,7 @@
 # golem-plugins
 
+https://github.com/user-attachments/assets/823cd472-42a0-42c7-ac99-038e24bb0796
+
 <p align="center">
   <a href="https://github.com/duplicateguid/golem-plugins/tree/golem-stats"><img src="https://github.com/duplicateguid/golem-plugins/raw/golem-stats/stats.svg" alt="Builds of golem-plugins in the last 30 days"></a>
 </p>
