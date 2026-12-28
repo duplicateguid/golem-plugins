@@ -13,6 +13,12 @@ version and releases.
 | `stats` (`gol stats`) | Show how long builds take and how often they pass | [golem-stats](https://github.com/duplicateguid/golem-plugins/blob/main/projects/golem-stats/README.md) |
 | `tools` (`gol tools`) | Install the external tools Golem works with, at the pinned versions | [golem-tools](https://github.com/duplicateguid/golem-plugins/blob/main/projects/golem-tools/README.md) |
 
+A release holds assets for linux, darwin and windows; `semver`'s also come with
+cosign-signed checksums ([Releases](releases.md)).
+
+To get started, [install a plugin](install.md). `semver` gives byte-identical
+output for identical input, and fails closed on anything ambiguous.
+
 Domain vocabulary and design decisions of `semver` are in
 [Concepts](concepts.md) and [Architecture](architecture.md).
 
